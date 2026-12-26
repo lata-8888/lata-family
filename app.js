@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v102';
+  var APP_VERSION = 'v103';
 
   /* ---------- Konfiguration & Supabase ---------- */
   var cfg = window.APP_CONFIG || {};
@@ -1004,24 +1004,40 @@
     var ws = S.wishes.filter(function (w) { return w.product_id === p.id && w.selected; });
     return !ws.length ? 'none' : ws.every(function (w) { return w.checked; }) ? 'done' : 'need';
   }
-  function bringTile(p) {
+  // Kachel; gesucht = Treffer der Suche (zeigt die Liste, falls das Produkt zu einer anderen gehört)
+  function bringTile(p, searched) {
     var st = bringState(p), lbl = st === 'need' ? L('bringBuy') : st === 'done' ? L('bringBought') : L('shSelect');
+    var other = searched && (listById(p.list_id) ? p.list_id : '') !== bringCur() ? (listById(p.list_id) ? listById(p.list_id).name : L('bringNoList')) : '';
     return '<div class="btile st-' + st + '"><button type="button" class="bt-main" data-act="bring-tap" data-id="' + p.id + '" aria-label="' + esc(p.name + ' – ' + lbl) + '">' +
-      '<span class="bt-ico">' + imgInner(p.img, p.name) + '</span><span class="bt-name">' + lockIcon(p) + esc(p.name) + '</span></button>' +
+      '<span class="bt-ico">' + imgInner(p.img, p.name) + '</span><span class="bt-name">' + lockIcon(p) + esc(p.name) + '</span>' + (other ? '<span class="bt-sub">' + esc(other) + '</span>' : '') + '</button>' +
       '<button type="button" class="hico bt-edit" data-act="need-edit" data-id="' + p.id + '" aria-label="' + esc(L('edit') + ': ' + p.name) + '" title="' + esc(L('edit')) + '">' + ICON.edit + '</button></div>';
   }
-  function viewBring() {
-    var cur = bringCur(), l = listById(cur);
-    var prods = shopProds().filter(function (p) { return (listById(p.list_id) ? p.list_id : '') === cur; }).sort(byName);
-    var grp = function (st) { return prods.filter(function (p) { return bringState(p) === st; }); };
-    var sec = function (key, items) { return items.length ? '<h2 class="brh">' + esc(L(key)) + ' <span class="cnt">(' + items.length + ')</span></h2><div class="tgrid">' + items.map(bringTile).join('') + '</div>' : ''; };
-    var html = '<div class="top"><div><h1 class="pagetitle">' + esc(L('navBring')) + '</h1></div>' +
-      '<button type="button" class="brlist" data-act="bring-menu" aria-haspopup="dialog" aria-label="' + esc(L('bringListMenu')) + '">' + lockIcon(l) + '<span>' + esc(l ? l.name : L('bringNoList')) + '</span>' + ICON.chev + '</button></div>';
-    html += sec('bringBuy', grp('need')) + sec('bringBought', grp('done'));
-    var rest = grp('none');
-    html += '<h2 class="brh">' + esc(L('bringAll')) + ' <span class="cnt">(' + rest.length + ')</span></h2><div class="tgrid">' + rest.map(bringTile).join('') +
-      '<div class="btile bt-add"><button type="button" class="bt-main" data-act="need-new" aria-label="' + esc(L('shAdd')) + '"><span class="bt-ico">+</span><span class="bt-name">' + esc(L('shAdd')) + '</span></button></div></div>';
+  // Inhalt unter dem Titel: ohne Suche die Einträge der Liste (noch nicht gekauft, roter Rand) und darunter die kürzlich gekauften (grüner Rand, zuklappbar);
+  // mit Suche die Treffer unter allen Produkten und, falls es das Produkt noch nicht gibt, die Kachel zum Anlegen
+  function bringMainHtml() {
+    var cur = bringCur(), raw = String(S.bringQ || '').trim(), q = raw.toLowerCase(), all = shopProds().sort(byName), grid = function (items) { return '<div class="tgrid">' + items.join('') + '</div>'; };
+    if (q) {
+      var words = q.split(/\s+/).filter(Boolean);
+      var hits = all.filter(function (p) { var n = p.name.toLowerCase(); return words.every(function (w) { return n.indexOf(w) > -1; }); });
+      var exact = all.some(function (p) { return p.name.trim().toLowerCase() === q; });
+      return (hits.length ? grid(hits.map(function (p) { return bringTile(p, true); })) : '<p class="muted brempty">' + esc(L('bringNoHit')) + '</p>') +
+        (exact ? '' : grid(['<div class="btile bt-add"><button type="button" class="bt-main" data-act="bring-create" data-val="' + esc(raw) + '" aria-label="' + esc(L('bringCreate', { name: raw })) + '"><span class="bt-ico">+</span><span class="bt-name">' + esc(L('bringCreate', { name: raw })) + '</span></button></div>']));
+    }
+    var prods = all.filter(function (p) { return (listById(p.list_id) ? p.list_id : '') === cur; });
+    var need = prods.filter(function (p) { return bringState(p) === 'need'; }), done = prods.filter(function (p) { return bringState(p) === 'done'; });
+    var html = need.length ? grid(need.map(function (p) { return bringTile(p); })) : '<p class="muted brempty">' + esc(L(done.length ? 'bringAllBought' : 'bringEmpty')) + '</p>';
+    if (done.length) {
+      var open = S.sec['bring-done'] !== false;
+      html += '<button type="button" class="brh brfold" data-act="sec" data-id="bring-done" aria-expanded="' + open + '">' + esc(L('bringRecent')) + ' <span class="cnt">(' + done.length + ')</span><span class="accfold' + (open ? ' open' : '') + '" aria-hidden="true">' + ICON.chev + '</span></button>' + (open ? grid(done.map(function (p) { return bringTile(p); })) : '');
+    }
     return html;
+  }
+  function viewBring() {
+    var l = listById(bringCur());
+    return '<div class="top"><div><h1 class="pagetitle">' + esc(L('navBring')) + '</h1></div>' +
+      '<button type="button" class="brlist" data-act="bring-menu" aria-haspopup="dialog" aria-label="' + esc(L('bringListMenu')) + '">' + lockIcon(l) + '<span>' + esc(l ? l.name : L('bringNoList')) + '</span>' + ICON.chev + '</button></div>' +
+      '<div id="bring-main">' + bringMainHtml() + '</div><div class="brpad"></div>' +
+      '<div class="brsearch"><div class="in"><input id="brsearch" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(L('bringSearch')) + '" aria-label="' + esc(L('bringSearch')) + '" value="' + esc(S.bringQ || '') + '"></div></div>';
   }
   // Menü oben rechts: Einkaufsliste wählen, neue anlegen, bearbeiten, löschen
   function bringMenu() {
@@ -1029,7 +1045,7 @@
     var b = function (act, label, cls, id, val) { return '<button type="button" class="btn ' + cls + '" data-act="' + act + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + (val != null ? ' data-val="' + esc(val) + '"' : '') + '>' + label + '</button>'; };
     var picks = sortedLists().map(function (x) { return b('bring-pick', lockIcon(x) + esc(x.name) + (x.id === cur ? ' ✓' : ''), x.id === cur ? '' : 'ghost', null, x.id); }).join('') + b('bring-pick', esc(L('bringNoList')) + (cur === '' ? ' ✓' : ''), cur === '' ? '' : 'ghost', null, '');
     wrap.innerHTML = '<div class="ccsheet" role="dialog" aria-modal="true" aria-label="' + esc(L('bringListMenu')) + '"><h3>' + esc(L('bringListMenu')) + '</h3><div class="menu">' + picks +
-      '<hr class="mdiv">' + b('bring-list-new', '+ ' + esc(L('bringNewList')), 'ghost') + (own ? b('list-edit', esc(L('shListEdit')), 'ghost', cur) + b('bring-list-del', esc(L('bringDelList')), 'ghost danger', cur) : '') +
+      '<hr class="mdiv">' + b('bring-list-new', '+ ' + esc(L('bringNewList')), 'ghost') + (l ? b('list-update', esc(L('bringClear')), 'ghost', cur) : '') + (own ? b('list-edit', esc(L('shListEdit')), 'ghost', cur) + b('bring-list-del', esc(L('bringDelList')), 'ghost danger', cur) : '') +
       '<button type="button" class="btn ghost" data-x="cancel">' + esc(L('cancel')) + '</button></div></div>';
     document.body.appendChild(wrap);
     wrap.addEventListener('click', function (e) { if (e.target === wrap || e.target.closest('button')) wrap.remove(); });
@@ -1317,7 +1333,9 @@
     var open = Array.prototype.map.call(document.querySelectorAll('details.ccel[open]'), function (d) { return d.dataset.k; });
     var banner = S.me.pin_changed ? '' : '<div class="pinbanner" role="status">' + esc(L('pinBanner')) + ' <button class="chip" data-act="goto" data-val="profile">' + esc(L('changePin')) + '</button></div>';
     var body = S.tab === 'profile' ? viewProfile() : S.tab === 'admin' ? viewAdmin() : S.tab === 'gastro' ? viewGastro() : S.tab === 'tasks' ? viewTasks() : S.tab === 'bring' ? viewBring() : S.tab === 'shop' ? viewShop() : viewEvents();
+    var bsf = document.activeElement && document.activeElement.id === 'brsearch' ? { a: document.activeElement.selectionStart, b: document.activeElement.selectionEnd } : null;   // Bring-Suche: Fokus erhalten
     app.innerHTML = banner + '<div class="shell">' + body + '</div>';
+    if (bsf) { var bsi = document.getElementById('brsearch'); if (bsi) { bsi.focus({ preventScroll: true }); try { bsi.setSelectionRange(bsf.a, bsf.b); } catch (e) { /* ignorieren */ } } }
     nav.hidden = false;
     var bd = badges();
     nav.innerHTML = tabs.map(function (t) {
@@ -1609,6 +1627,7 @@
   // Live-Formatierung der Nummer; +49… / 0041… wählt das Land automatisch (wie in der FBRO-App)
   document.addEventListener('input', function (e) {
     var t = e.target;
+    if (t && t.id === 'brsearch') { S.bringQ = t.value; var bm = document.getElementById('bring-main'); if (bm) bm.innerHTML = bringMainHtml(); return; }   // Bring: nur den Inhalt neu zeichnen, damit die Tastatur offen bleibt
     if (!t || (t.name !== 'phone' && t.name !== 'phonecc')) return;
     var row = t.closest('.phonerow');
     if (!row) return;
@@ -1662,7 +1681,7 @@
         return;
       }
       case 'bring-tap': {
-        // Kachel antippen: Katalog → auf die Einkaufsliste → gekauft → zurück in den Katalog
+        // Kachel antippen: noch nicht gekauft → gekauft (gilt für alle Wünschenden der Liste); gekauft → wieder auf der Liste; nur im Katalog → auf die Liste
         var tp = productById(id); if (!tp) return;
         var st = bringState(tp), tl = listById(tp.list_id) ? tp.list_id : '';
         return act(async function () {
@@ -1670,11 +1689,21 @@
             if (!myWish(id)) { var ra = await sb.rpc(F('add_product_in'), { p_shop: 'bring', p_name: tp.name, p_note: null, p_list: tl || null, p_users: [S.me.id], p_private: !!tp.is_private }); if (ra.error) throw ra.error; }
             var r1 = await sb.from(T('wishes')).update({ selected: true, checked: false }).eq('product_id', id).eq('user_id', S.me.id); if (r1.error) throw r1.error;
           } else {
-            var q = sb.from(T('wishes')).update(st === 'need' ? { checked: true } : { selected: false, checked: false, qty: 1 }).eq('product_id', id).eq('selected', true);
+            var q = sb.from(T('wishes')).update({ checked: st === 'need' }).eq('product_id', id).eq('selected', true);
             q = tl ? q.eq('list_id', tl) : q.is('list_id', null).eq('user_id', S.me.id);
             var r2 = await q; if (r2.error) throw r2.error;
           }
         });
+      }
+      case 'bring-create': {
+        // neues Produkt aus dem Suchtext: in der gewählten Liste anlegen und gleich auf die Liste setzen
+        var cn = String(v || '').trim(); if (!cn) return;
+        var cl = bringCur();
+        return act(async function () {
+          var rc = await sb.rpc(F('add_product_in'), { p_shop: 'bring', p_name: cn, p_note: null, p_list: cl || null, p_users: [S.me.id], p_private: false }); if (rc.error) throw rc.error;
+          var rs = await sb.from(T('wishes')).update({ selected: true, checked: false }).eq('product_id', rc.data).eq('user_id', S.me.id); if (rs.error) throw rs.error;
+          S.bringQ = '';
+        }, L('saved'));
       }
       case 'shop-view': S.shopViews[shopKey()] = v; return render();
       case 'list-edit': {

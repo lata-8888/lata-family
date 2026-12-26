@@ -422,3 +422,17 @@ textarea[name]{width:100%;font-family:inherit;font-size:1rem;padding:10px 12px;b
 .imggrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-height:132px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}
 .imggrid button{font-size:1.25rem;line-height:1;padding:4px 0;border:1px solid transparent;border-radius:8px;background:none}
 .imggrid button.on{border-color:var(--crown);background:var(--crown-soft)}
+
+/* Bring v103: roter Rand = noch nicht gekauft, grüner Rand = gekauft; Suchfeld unten über der Fussleiste */
+.btile.st-need .bt-main{border:2px solid var(--no);background:var(--surface)}
+.btile.st-done .bt-main{border:2px solid var(--yes);opacity:1}
+.btile.st-done .bt-name{text-decoration:none}
+.btile.st-need .bt-ico,.btile.st-done .bt-ico{background:var(--crown-soft)}
+.bt-sub{font-size:.7rem;color:var(--muted);line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brfold{display:flex;align-items:center;gap:6px;width:100%;justify-content:flex-start;background:none;border:0;padding:4px 0;text-align:left;font-family:var(--font-head);font-weight:700;cursor:pointer}
+.brfold .accfold{width:34px;height:32px;margin-left:auto}
+.brempty{margin:8px 0 18px}
+.brpad{height:70px}
+.brsearch{position:fixed;left:0;right:0;bottom:calc(var(--tab) + env(safe-area-inset-bottom));z-index:6;padding:8px 16px;background:var(--bg);border-top:1px solid var(--line)}
+.brsearch .in{max-width:488px;margin:0 auto}
+.brsearch input{display:block;width:100%;padding:12px 14px;border-radius:var(--r-btn);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:1rem}
