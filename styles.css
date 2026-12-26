@@ -392,3 +392,33 @@ textarea[name]{width:100%;font-family:inherit;font-size:1rem;padding:10px 12px;b
 
 .grphead{list-style:none;padding:12px 0 4px;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
 .list .grphead:first-child{padding-top:2px}
+
+/* Bring: Kacheln, drei pro Reihe */
+.brlist{display:inline-flex;align-items:center;gap:6px;max-width:58%;padding:9px 12px;border:1.5px solid var(--line);border-radius:var(--r-btn);background:var(--surface);color:var(--ink);font-weight:600}
+.brlist span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brlist svg{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.brh{font-size:1.2rem;margin:6px 0 10px;color:var(--crown)}
+.brh .cnt{font-family:var(--font);font-size:.9rem;font-weight:600;color:var(--muted)}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.btile{position:relative;min-width:0}
+.bt-main{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:112px;padding:12px 6px 8px;border:1.5px solid var(--line);border-radius:var(--r-card);background:var(--surface);color:var(--ink);font:inherit;text-align:center}
+.bt-ico{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--crown-soft);color:var(--crown);font-family:var(--font-head);font-weight:700;font-size:1.8rem;overflow:hidden;flex:0 0 auto}
+.bt-ico img{width:100%;height:100%;object-fit:cover;display:block}
+.bt-ico .tem{font-size:2rem;line-height:1}
+.bt-name{font-size:.85rem;font-weight:600;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;max-width:100%}
+.bt-name .lock{display:inline-flex;vertical-align:-2px;margin-right:3px}
+.btile.st-need .bt-main{border-color:var(--crown);background:var(--crown-soft)}
+.btile.st-need .bt-ico{background:var(--surface)}
+.btile.st-done .bt-main{opacity:.55}
+.btile.st-done .bt-name{text-decoration:line-through}
+.bt-edit{position:absolute;top:1px;right:1px;width:28px;height:28px}
+.bt-edit svg{width:15px;height:15px}
+.bt-add .bt-main{border-style:dashed;color:var(--muted)}
+.bt-add .bt-ico{background:none;border:2px dashed var(--line);color:var(--muted)}
+.menu .mdiv{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+.btn.sm{padding:8px 12px;font-size:.9rem;width:auto}
+.imgtop{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+.imgbtns{display:flex;flex-direction:column;gap:6px}
+.imggrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-height:132px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}
+.imggrid button{font-size:1.25rem;line-height:1;padding:4px 0;border:1px solid transparent;border-radius:8px;background:none}
+.imggrid button.on{border-color:var(--crown);background:var(--crown-soft)}

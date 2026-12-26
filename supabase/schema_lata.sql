@@ -696,6 +696,7 @@ do $$ declare t record; begin
 end $$;
 -- lata-profiles: Clients dürfen nur diese Spalten ändern; Rollen nur per RPC
 revoke update on public."lata-profiles" from authenticated;
+alter table public."lata-products" add column if not exists img text check (img is null or char_length(img) <= 24000);   -- Bring: Bild der Kachel (Emoji oder verkleinertes Foto als data-URL)
 alter table public."lata-profiles" add column if not exists show_bring boolean not null default false;   -- für bestehende Datenbanken
 grant update (name, language, theme, pin_changed, design, show_bring) on public."lata-profiles" to authenticated;
 revoke insert, delete on public."lata-profiles" from authenticated;

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v101';
+  var APP_VERSION = 'v102';
 
   /* ---------- Konfiguration & Supabase ---------- */
   var cfg = window.APP_CONFIG || {};
@@ -133,7 +133,7 @@
   function phoneToEmail(p) { return p.replace('+', '') + '@' + (cfg.EMAIL_DOMAIN || 'phone-login.app'); }
 
   /* ---------- Zustand ---------- */
-  var S = { step: 'login', err: '', busy: false, session: null, me: null, members: [], events: [], resp: [], tasks: [], lists: [], products: [], wishes: [], rules: [], gastros: [], shopViews: {}, tab: 'events', sec: { 'need-others': false, 'need-catalog': false }, open: {}, phone: '' };
+  var S = { bringList: (function () { try { return localStorage.getItem('lata-bring-list'); } catch (e) { return undefined; } })() === null ? undefined : (function () { try { return localStorage.getItem('lata-bring-list'); } catch (e) { return undefined; } })(), step: 'login', err: '', busy: false, session: null, me: null, members: [], events: [], resp: [], tasks: [], lists: [], products: [], wishes: [], rules: [], gastros: [], shopViews: {}, tab: 'events', sec: { 'need-others': false, 'need-catalog': false }, open: {}, phone: '' };
   // Admin: alle Teilbereiche sind beim Öffnen eingeklappt
   var ADMIN_KEYS = ['events', 'members', 'recur', 'design', 'lang', 'a-tasks', 'gastro', 'guests', 'g-user', 'g-guest'];
   ADMIN_KEYS.forEach(function (k) { S.sec[k] = false; });
@@ -159,6 +159,53 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('show'); }, 3200);
   }
   // Bottom-Sheet mit Formular → Promise(Werte | null)
+  /* ---------- Bring: Kachelbilder ---------- */
+  var IMG_EMOJI = ['🥛', '🧀', '🥚', '🍞', '🥐', '🥩', '🍗', '🐟', '🥦', '🥕', '🍅', '🥔', '🧅', '🧄', '🍎', '🍌', '🍇', '🍓', '🍋', '🥑', '🍝', '🍚', '🥫', '🍫', '🍪', '🍦', '☕', '🍺', '🍷', '💧', '🧃', '🥤', '🧻', '🧴', '🧼', '🪥', '🧽', '🧹', '🗑️', '🔋', '💡', '👶', '🐶', '🐱', '💊', '🌱', '🕯️', '📦'];
+  // Inhalt einer Kachel: Foto (data-URL, nur jpeg/png/webp), Emoji oder der Anfangsbuchstabe
+  function imgInner(v, name) {
+    v = String(v || '');
+    if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)) return '<img src="' + v + '" alt="">';
+    if (v) return '<span class="tem">' + esc(v) + '</span>';
+    return '<span class="tlt">' + esc(String(name || '?').trim().charAt(0).toUpperCase() || '?') + '</span>';
+  }
+  function imgPickHtml(f) {
+    return '<div class="fld"><span>' + esc(f.label) + '</span><div class="imgpick" data-name="' + esc(f.name) + '" data-letter="' + esc(f.letter || '') + '"><input type="hidden" name="' + f.name + '" value="' + esc(f.value || '') + '">' +
+      '<div class="imgtop"><div class="bt-ico imgprev"></div><div class="imgbtns"><label class="btn ghost sm">' + esc(L('bringPhoto')) + '<input type="file" accept="image/*" hidden></label><button type="button" class="btn ghost sm" data-imgclear>' + esc(L('bringNoImg')) + '</button></div></div>' +
+      '<div class="imggrid">' + IMG_EMOJI.map(function (e) { return '<button type="button" data-e="' + esc(e) + '" aria-label="' + esc(e) + '">' + e + '</button>'; }).join('') + '</div></div></div>';
+  }
+  // Foto auf 96×96 verkleinern (quadratisch zugeschnitten, JPEG): bleibt klein genug für die Datenbankspalte
+  function shrinkImage(file, cb) {
+    var fr = new FileReader();
+    fr.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var c = document.createElement('canvas'), n = 96, m = Math.min(im.width, im.height); c.width = c.height = n;
+        c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, n, n);
+        cb(c.toDataURL('image/jpeg', 0.7));
+      };
+      im.onerror = function () { cb(null); };
+      im.src = fr.result;
+    };
+    fr.onerror = function () { cb(null); };
+    fr.readAsDataURL(file);
+  }
+  function imgPickSetup(form, f) {
+    var box = form.querySelector('.imgpick[data-name="' + f.name + '"]'), hid = form.elements[f.name], prev = box.querySelector('.imgprev');
+    var paint = function () {
+      prev.innerHTML = imgInner(hid.value, f.letter);
+      Array.prototype.forEach.call(box.querySelectorAll('.imggrid button'), function (b) { b.classList.toggle('on', b.dataset.e === hid.value); });
+    };
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-e]');
+      if (b) { hid.value = b.dataset.e; paint(); }
+      if (e.target.closest('[data-imgclear]')) { hid.value = ''; paint(); }
+    });
+    box.querySelector('input[type=file]').addEventListener('change', function () {
+      var fl = this.files && this.files[0]; if (!fl) return;
+      shrinkImage(fl, function (u) { if (u) { hid.value = u; paint(); } else toast(L('error')); });
+    });
+    paint();
+  }
   function askForm(title, fields, okLabel, intro, extra, opts) {
     return new Promise(function (resolve) {
       var wrap = document.createElement('div'); wrap.className = 'ccsheet-bg';
@@ -183,6 +230,7 @@
             html = f.dropdown ? '<div class="fld inl"><span>' + esc(f.label) + '</span><details class="msel" data-for="' + f.name + '"><summary></summary>' + boxes + '</details></div>'
               : '<div class="fld"><span>' + esc(f.label) + '</span>' + boxes + '</div>';
           }
+          else if (f.type === 'imgpick') html = imgPickHtml(f);
           else if (f.type === 'note') html = '<p class="muted small recinfo">' + esc(f.text) + '</p>';
           else if (f.type === 'phone') html = '<div class="fld inl"><span>' + esc(f.label) + '</span>' + phoneField(f.value) + '</div>';
           else if (f.type === 'select') html = '<label class="fld' + (f.inline !== false ? ' inl' : '') + '"><span>' + esc(f.label) + '</span><select name="' + f.name + '">' + f.options.map(function (o) {
@@ -258,6 +306,7 @@
         };
         cb.addEventListener('change', apply); apply();
       });
+      fields.forEach(function (f) { if (f.type === 'imgpick') imgPickSetup(form, f); });
       if (opts && opts.setup) opts.setup(form);
       // Dropdown-Mehrfachauswahl: Kopfzeile zeigt die gewählten Namen
       fields.forEach(function (f) {
@@ -800,7 +849,10 @@
   // Reiter «Gastro» = eine Seite mit je einer Sektion pro Gastronomie; S.shopCtx = Sektion, in der gerade gezeichnet wird bzw. die zuletzt angetippt wurde (data-shop)
   function enabledGastros() { return S.gastros.filter(function (g) { return g.enabled; }); }
   function shopKey() { return S.tab === 'gastro' ? (S.shopCtx || (enabledGastros()[0] || {}).key || 'einkauf') : S.tab === 'bring' ? 'bring' : 'einkauf'; }   // Reiter «Bring» = Kopie des Einkaufs mit eigenem Katalog (shop = 'bring')
-  function defaultListId() { var g = S.gastros.filter(function (x) { return x.key === shopKey(); })[0]; return g && listById(g.list_id) ? g.list_id : ''; }
+  function defaultListId() {
+    // Bring: die gewählte Einkaufsliste
+    if (S.tab === 'bring') return bringCur();
+    var g = S.gastros.filter(function (x) { return x.key === shopKey(); })[0]; return g && listById(g.list_id) ? g.list_id : ''; }
   function isGastro() { var k = shopKey(); return k !== 'einkauf' && k !== 'bring'; }   // Gastronomie = mit Zähler, Preisen, Gruppen; Bring verhält sich wie der Einkauf
   function wQty(w) { return Math.max(1, w.qty || 1); }
   function fmtMoney(n) { return 'CHF ' + n.toLocaleString(LOCALE[lang], { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -940,6 +992,48 @@
     var refreshBtn = '<button type="button" class="hico subrefresh" data-act="refresh" aria-label="' + esc(L('refreshData')) + '" title="' + esc(L('refreshData')) + '">' + ICON.refresh + '</button>';
     return '<div class="subtabs" role="tablist">' + tab('need', L('shNeed')) + tab('lists', L('shLists')) + refreshBtn + '</div>' + (needView ? viewNeeds() : viewLists());
   }
+  /* ---------- Bring: Kacheln (3 pro Reihe) der gewählten Einkaufsliste ---------- */
+  function bringCur() {
+    var ls = sortedLists();
+    if (S.bringList === '') return '';
+    if (S.bringList && listById(S.bringList)) return S.bringList;
+    return ls.length ? ls[0].id : '';
+  }
+  // Zustand eines Produkts: need = auf der Einkaufsliste, done = gekauft, none = nur im Katalog
+  function bringState(p) {
+    var ws = S.wishes.filter(function (w) { return w.product_id === p.id && w.selected; });
+    return !ws.length ? 'none' : ws.every(function (w) { return w.checked; }) ? 'done' : 'need';
+  }
+  function bringTile(p) {
+    var st = bringState(p), lbl = st === 'need' ? L('bringBuy') : st === 'done' ? L('bringBought') : L('shSelect');
+    return '<div class="btile st-' + st + '"><button type="button" class="bt-main" data-act="bring-tap" data-id="' + p.id + '" aria-label="' + esc(p.name + ' – ' + lbl) + '">' +
+      '<span class="bt-ico">' + imgInner(p.img, p.name) + '</span><span class="bt-name">' + lockIcon(p) + esc(p.name) + '</span></button>' +
+      '<button type="button" class="hico bt-edit" data-act="need-edit" data-id="' + p.id + '" aria-label="' + esc(L('edit') + ': ' + p.name) + '" title="' + esc(L('edit')) + '">' + ICON.edit + '</button></div>';
+  }
+  function viewBring() {
+    var cur = bringCur(), l = listById(cur);
+    var prods = shopProds().filter(function (p) { return (listById(p.list_id) ? p.list_id : '') === cur; }).sort(byName);
+    var grp = function (st) { return prods.filter(function (p) { return bringState(p) === st; }); };
+    var sec = function (key, items) { return items.length ? '<h2 class="brh">' + esc(L(key)) + ' <span class="cnt">(' + items.length + ')</span></h2><div class="tgrid">' + items.map(bringTile).join('') + '</div>' : ''; };
+    var html = '<div class="top"><div><h1 class="pagetitle">' + esc(L('navBring')) + '</h1></div>' +
+      '<button type="button" class="brlist" data-act="bring-menu" aria-haspopup="dialog" aria-label="' + esc(L('bringListMenu')) + '">' + lockIcon(l) + '<span>' + esc(l ? l.name : L('bringNoList')) + '</span>' + ICON.chev + '</button></div>';
+    html += sec('bringBuy', grp('need')) + sec('bringBought', grp('done'));
+    var rest = grp('none');
+    html += '<h2 class="brh">' + esc(L('bringAll')) + ' <span class="cnt">(' + rest.length + ')</span></h2><div class="tgrid">' + rest.map(bringTile).join('') +
+      '<div class="btile bt-add"><button type="button" class="bt-main" data-act="need-new" aria-label="' + esc(L('shAdd')) + '"><span class="bt-ico">+</span><span class="bt-name">' + esc(L('shAdd')) + '</span></button></div></div>';
+    return html;
+  }
+  // Menü oben rechts: Einkaufsliste wählen, neue anlegen, bearbeiten, löschen
+  function bringMenu() {
+    var cur = bringCur(), l = listById(cur), own = !!l && l.owner_id === S.me.id, wrap = document.createElement('div'); wrap.className = 'ccsheet-bg';
+    var b = function (act, label, cls, id, val) { return '<button type="button" class="btn ' + cls + '" data-act="' + act + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + (val != null ? ' data-val="' + esc(val) + '"' : '') + '>' + label + '</button>'; };
+    var picks = sortedLists().map(function (x) { return b('bring-pick', lockIcon(x) + esc(x.name) + (x.id === cur ? ' ✓' : ''), x.id === cur ? '' : 'ghost', null, x.id); }).join('') + b('bring-pick', esc(L('bringNoList')) + (cur === '' ? ' ✓' : ''), cur === '' ? '' : 'ghost', null, '');
+    wrap.innerHTML = '<div class="ccsheet" role="dialog" aria-modal="true" aria-label="' + esc(L('bringListMenu')) + '"><h3>' + esc(L('bringListMenu')) + '</h3><div class="menu">' + picks +
+      '<hr class="mdiv">' + b('bring-list-new', '+ ' + esc(L('bringNewList')), 'ghost') + (own ? b('list-edit', esc(L('shListEdit')), 'ghost', cur) + b('bring-list-del', esc(L('bringDelList')), 'ghost danger', cur) : '') +
+      '<button type="button" class="btn ghost" data-x="cancel">' + esc(L('cancel')) + '</button></div></div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap || e.target.closest('button')) wrap.remove(); });
+  }
   function viewShop() {
     var needView = curShopView() !== 'lists';
     return '<div class="top"><div><h1 class="pagetitle">' + esc(L(S.tab === 'bring' ? 'navBring' : 'navShop')) + '</h1></div>' +
@@ -1018,6 +1112,7 @@
   async function needEditForm(p) {
     var w = myWish(p.id), fields = [];
     if (canRename(p)) fields.push({ name: 'name', label: L('shName'), value: p.name, inline: true });
+    if (shopKey() === 'bring' && canRename(p)) fields.push({ name: 'img', label: L('bringImg'), type: 'imgpick', value: p.img || '', letter: p.name });   // Bild der Kachel: Emoji oder eigenes Foto
     // Gastronomie: ein Produkt ganz bearbeiten – auch ID, Zutaten und Preis
     if (isGastro() && canRename(p)) {
       fields.push({ name: 'grp', label: L('shGroup'), value: p.grp || '', inline: true });
@@ -1221,7 +1316,7 @@
     });
     var open = Array.prototype.map.call(document.querySelectorAll('details.ccel[open]'), function (d) { return d.dataset.k; });
     var banner = S.me.pin_changed ? '' : '<div class="pinbanner" role="status">' + esc(L('pinBanner')) + ' <button class="chip" data-act="goto" data-val="profile">' + esc(L('changePin')) + '</button></div>';
-    var body = S.tab === 'profile' ? viewProfile() : S.tab === 'admin' ? viewAdmin() : S.tab === 'gastro' ? viewGastro() : S.tab === 'tasks' ? viewTasks() : (S.tab === 'shop' || S.tab === 'bring') ? viewShop() : viewEvents();
+    var body = S.tab === 'profile' ? viewProfile() : S.tab === 'admin' ? viewAdmin() : S.tab === 'gastro' ? viewGastro() : S.tab === 'tasks' ? viewTasks() : S.tab === 'bring' ? viewBring() : S.tab === 'shop' ? viewShop() : viewEvents();
     app.innerHTML = banner + '<div class="shell">' + body + '</div>';
     nav.hidden = false;
     var bd = badges();
@@ -1557,6 +1652,30 @@
         var upd = nq === 0 ? { selected: false, checked: false, qty: 1 } : { selected: true, qty: nq };
         return act(async function () { var r = await sb.from(T('wishes')).update(upd).eq('product_id', id).eq('user_id', S.me.id); if (r.error) throw r.error; });
       }
+      case 'bring-menu': bringMenu(); return;
+      case 'bring-pick': S.bringList = v; try { localStorage.setItem('lata-bring-list', v); } catch (e) { /* ignorieren */ } render(); return;
+      case 'bring-list-new': { var nl = await newListDialog(); if (nl) { await loadAll(); S.bringList = nl; try { localStorage.setItem('lata-bring-list', nl); } catch (e) { /* ignorieren */ } render(); toast(L('saved')); } return; }
+      case 'bring-list-del': {
+        var dl = listById(id); if (!dl || dl.owner_id !== S.me.id) return;
+        if (await askConfirm(L('del'), L('shDeleteListAsk', { name: dl.name }), true))
+          return act(async function () { var r = await sb.from(T('shop_lists')).delete().eq('id', id); if (r.error) throw r.error; S.bringList = undefined; }, L('removed'));
+        return;
+      }
+      case 'bring-tap': {
+        // Kachel antippen: Katalog → auf die Einkaufsliste → gekauft → zurück in den Katalog
+        var tp = productById(id); if (!tp) return;
+        var st = bringState(tp), tl = listById(tp.list_id) ? tp.list_id : '';
+        return act(async function () {
+          if (st === 'none') {
+            if (!myWish(id)) { var ra = await sb.rpc(F('add_product_in'), { p_shop: 'bring', p_name: tp.name, p_note: null, p_list: tl || null, p_users: [S.me.id], p_private: !!tp.is_private }); if (ra.error) throw ra.error; }
+            var r1 = await sb.from(T('wishes')).update({ selected: true, checked: false }).eq('product_id', id).eq('user_id', S.me.id); if (r1.error) throw r1.error;
+          } else {
+            var q = sb.from(T('wishes')).update(st === 'need' ? { checked: true } : { selected: false, checked: false, qty: 1 }).eq('product_id', id).eq('selected', true);
+            q = tl ? q.eq('list_id', tl) : q.is('list_id', null).eq('user_id', S.me.id);
+            var r2 = await q; if (r2.error) throw r2.error;
+          }
+        });
+      }
       case 'shop-view': S.shopViews[shopKey()] = v; return render();
       case 'list-edit': {
         var el = listById(id); if (!el || el.owner_id !== S.me.id) return;
@@ -1645,6 +1764,7 @@
           if (!newName) throw new Error(L('shMissing'));
           var pu = {};
           if (newName !== ne.name) pu.name = newName;
+          if (nfe.img !== undefined && (nfe.img || null) !== (ne.img || null)) pu.img = nfe.img || null;
           if (nfe.grp !== undefined && (nfe.grp.trim() || null) !== (ne.grp || null)) pu.grp = nfe.grp.trim() || null;
           if (nfe.ref !== undefined && (nfe.ref.trim() || null) !== (ne.ref || null)) pu.ref = nfe.ref.trim() || null;
           if (nfe.info !== undefined && (nfe.info.trim() || null) !== (ne.info || null)) pu.info = nfe.info.trim() || null;
