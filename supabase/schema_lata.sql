@@ -22,6 +22,7 @@ create table if not exists public."lata-profiles" (
   created_at timestamptz not null default now(),
   is_guest boolean not null default false,
   is_event_manager boolean not null default false,
+  show_bring boolean not null default false,   -- Reiter «Bring» (Kopie des Einkaufs) in der Fussleiste anzeigen; jede Person für sich
   is_gastro_manager boolean not null default false,   -- darf Gastronomien ein-/ausschalten und Gäste eröffnen
   design text check (design is null or design in ('standard','holland','light','petrol','lila','italia'))
 );
@@ -509,8 +510,8 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); nm text := btrim(coalesce(p_name, '')); pid uuid; u uuid; users uuid[]; priv boolean := coalesce(p_private, false); plist uuid; lpriv boolean; lowner uuid; was_new boolean := false;
 begin
   if not public.lata_is_user() then raise exception 'Nicht angemeldet'; end if;
-  if p_shop <> 'einkauf' and not exists (select 1 from public."lata-gastros" where key = p_shop) then raise exception 'Unbekannte Seite'; end if;
-  if p_shop = 'einkauf' and not public.lata_is_member() then raise exception 'NEED_FORBIDDEN'; end if;   -- Gäste: nur Gastronomie
+  if p_shop not in ('einkauf', 'bring') and not exists (select 1 from public."lata-gastros" where key = p_shop) then raise exception 'Unbekannte Seite'; end if;
+  if p_shop in ('einkauf', 'bring') and not public.lata_is_member() then raise exception 'NEED_FORBIDDEN'; end if;   -- Gäste: nur Gastronomie
   if char_length(nm) not between 1 and 80 then raise exception 'Name fehlt'; end if;
   if not public.lata_can_see_list(p_list) then raise exception 'NEED_FORBIDDEN'; end if;
   select id into pid from public."lata-products" where shop = p_shop and lower(btrim(name)) = lower(nm) and (case when priv then is_private and created_by = me else not is_private end);
@@ -522,7 +523,7 @@ begin
   select list_id into plist from public."lata-products" where id = pid;
   if plist is null and p_list is not null then update public."lata-products" set list_id = p_list where id = pid; plist := p_list; end if;
   -- neues Gastronomie-Produkt ohne Angabe: Standard-Einkaufsliste der Gastronomie
-  if plist is null and was_new and p_shop <> 'einkauf' then
+  if plist is null and was_new and p_shop not in ('einkauf', 'bring') then
     select list_id into plist from public."lata-gastros" where key = p_shop;
     if plist is not null then update public."lata-products" set list_id = plist where id = pid; end if;
   end if;
@@ -545,7 +546,7 @@ declare me uuid := auth.uid(); pr record; lst record;
 begin
   if not public.lata_is_user() then raise exception 'Nicht angemeldet'; end if;
   select * into pr from public."lata-products" where id = p_product;
-  if found and pr.shop = 'einkauf' and not public.lata_is_member() then raise exception 'NEED_FORBIDDEN'; end if;   -- Gäste: nur Gastronomie
+  if found and pr.shop in ('einkauf', 'bring') and not public.lata_is_member() then raise exception 'NEED_FORBIDDEN'; end if;   -- Gäste: nur Gastronomie
   if not found or (pr.is_private and pr.created_by is distinct from me) then raise exception 'NEED_FORBIDDEN'; end if;
   if p_list is not null then
     select * into lst from public."lata-shop_lists" where id = p_list;
@@ -588,7 +589,7 @@ begin
   if char_length(nm) not between 1 and 60 then raise exception 'Name fehlt'; end if;
   k := left(coalesce(nullif(regexp_replace(lower(nm), '[^a-z0-9]+', '_', 'g'), ''), 'gastro'), 24);
   k := btrim(k, '_'); if char_length(k) < 2 then k := 'gastro'; end if;
-  while exists (select 1 from public."lata-gastros" where key = k) or k = 'einkauf' loop n := n + 1; k := left(k, 24) || '_' || n; end loop;
+  while exists (select 1 from public."lata-gastros" where key = k) or k in ('einkauf', 'bring') loop n := n + 1; k := left(k, 24) || '_' || n; end loop;
   insert into public."lata-shop_lists" (name, owner_id, is_private, shop) values (left(nm, 60), auth.uid(), false, k) returning id into lid;   -- eigene Standard-Einkaufsliste
   insert into public."lata-gastros" (key, name, enabled, list_id) values (k, nm, false, lid);
   return k;
@@ -662,13 +663,13 @@ create policy task_assignees_manage on public."lata-task_assignees" for all to a
 create policy recurring_admin on public."lata-recurring_tasks" for all to authenticated using (public.lata_is_admin()) with check (public.lata_is_admin());
 
 create policy gastros_select on public."lata-gastros" for select to authenticated using (public.lata_is_user());   -- ändern nur per RPC (Admin)
-create policy shop_lists_select on public."lata-shop_lists" for select to authenticated using (public.lata_is_user() and (shop <> 'einkauf' or public.lata_is_member()) and (not is_private or owner_id = auth.uid()));   -- Gäste: nur Gastronomie-Listen
-create policy shop_lists_insert on public."lata-shop_lists" for insert to authenticated with check (public.lata_is_user() and (shop <> 'einkauf' or public.lata_is_member()) and owner_id = auth.uid());
+create policy shop_lists_select on public."lata-shop_lists" for select to authenticated using (public.lata_is_user() and (shop not in ('einkauf', 'bring') or public.lata_is_member()) and (not is_private or owner_id = auth.uid()));   -- Gäste: nur Gastronomie-Listen
+create policy shop_lists_insert on public."lata-shop_lists" for insert to authenticated with check (public.lata_is_user() and (shop not in ('einkauf', 'bring') or public.lata_is_member()) and owner_id = auth.uid());
 create policy shop_lists_update on public."lata-shop_lists" for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 create policy shop_lists_delete on public."lata-shop_lists" for delete to authenticated using (owner_id = auth.uid() or (public.lata_is_admin() and not is_private));
 
 create policy products_select on public."lata-products" for select to authenticated
-  using (public.lata_is_user() and (shop <> 'einkauf' or public.lata_is_member()) and (not is_private or created_by = auth.uid()));   -- Gäste: nur Gastronomie-Produkte
+  using (public.lata_is_user() and (shop not in ('einkauf', 'bring') or public.lata_is_member()) and (not is_private or created_by = auth.uid()));   -- Gäste: nur Gastronomie-Produkte
 create policy products_update on public."lata-products" for update to authenticated
   using (public.lata_is_user() and (created_by = auth.uid() or (public.lata_is_admin() and not is_private)))
   with check (created_by = auth.uid() or (public.lata_is_admin() and not is_private));
@@ -695,7 +696,8 @@ do $$ declare t record; begin
 end $$;
 -- lata-profiles: Clients dürfen nur diese Spalten ändern; Rollen nur per RPC
 revoke update on public."lata-profiles" from authenticated;
-grant update (name, language, theme, pin_changed, design) on public."lata-profiles" to authenticated;
+alter table public."lata-profiles" add column if not exists show_bring boolean not null default false;   -- für bestehende Datenbanken
+grant update (name, language, theme, pin_changed, design, show_bring) on public."lata-profiles" to authenticated;
 revoke insert, delete on public."lata-profiles" from authenticated;
 -- Produkte und Wünsche entstehen nur über die RPC lata_add_wish
 revoke insert on public."lata-products", public."lata-wishes" from authenticated;

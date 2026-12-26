@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v100';
+  var APP_VERSION = 'v101';
 
   /* ---------- Konfiguration & Supabase ---------- */
   var cfg = window.APP_CONFIG || {};
@@ -312,6 +312,7 @@
     gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.3c.4-1.8 2.9-1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8.4 1.8 2.9 0 3.4a1.7 1.7 0 0 0-1 2.6c.9 1.5-.8 3.3-2.4 2.4a1.7 1.7 0 0 0-2.6 1c-.4 1.8-2.9 1.8-3.4 0a1.7 1.7 0 0 0-2.6-1c-1.5.9-3.3-.8-2.4-2.4a1.7 1.7 0 0 0-1-2.6c-1.8-.4-1.8-2.9 0-3.4a1.7 1.7 0 0 0 1-2.5c-.9-1.6.8-3.3 2.4-2.4c1 .6 2.3 0 2.6-1.1z"/><circle cx="12" cy="12" r="3"/></svg>',
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+    bag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l1 12.5h-15z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>',
     cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.5h10.2L20 7H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>',
     edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
@@ -798,9 +799,9 @@
   // Einkauf und «Il Mio Quattro» sind zwei Seiten mit demselben Aufbau, aber eigenem Produktkatalog und eigenen Einkaufslisten (Spalte shop)
   // Reiter «Gastro» = eine Seite mit je einer Sektion pro Gastronomie; S.shopCtx = Sektion, in der gerade gezeichnet wird bzw. die zuletzt angetippt wurde (data-shop)
   function enabledGastros() { return S.gastros.filter(function (g) { return g.enabled; }); }
-  function shopKey() { return S.tab === 'gastro' ? (S.shopCtx || (enabledGastros()[0] || {}).key || 'einkauf') : 'einkauf'; }
+  function shopKey() { return S.tab === 'gastro' ? (S.shopCtx || (enabledGastros()[0] || {}).key || 'einkauf') : S.tab === 'bring' ? 'bring' : 'einkauf'; }   // Reiter «Bring» = Kopie des Einkaufs mit eigenem Katalog (shop = 'bring')
   function defaultListId() { var g = S.gastros.filter(function (x) { return x.key === shopKey(); })[0]; return g && listById(g.list_id) ? g.list_id : ''; }
-  function isGastro() { return shopKey() !== 'einkauf'; }
+  function isGastro() { var k = shopKey(); return k !== 'einkauf' && k !== 'bring'; }   // Gastronomie = mit Zähler, Preisen, Gruppen; Bring verhält sich wie der Einkauf
   function wQty(w) { return Math.max(1, w.qty || 1); }
   function fmtMoney(n) { return 'CHF ' + n.toLocaleString(LOCALE[lang], { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   // Anzahl und Summe der Preise einer Gruppe von Zeilen (Gastronomie): Anzahl × Preis, über alle Wünschenden
@@ -941,7 +942,7 @@
   }
   function viewShop() {
     var needView = curShopView() !== 'lists';
-    return '<div class="top"><div><h1 class="pagetitle">' + esc(L('navShop')) + '</h1></div>' +
+    return '<div class="top"><div><h1 class="pagetitle">' + esc(L(S.tab === 'bring' ? 'navBring' : 'navShop')) + '</h1></div>' +
       (needView ? '<button type="button" class="hico addbtn" data-act="need-new" aria-label="' + esc(L('shAdd')) + '" title="' + esc(L('shAdd')) + '">' + ICON.plus + '</button>' : '<button type="button" class="hico addbtn" data-act="list-new" aria-label="' + esc(L('shListAdd')) + '" title="' + esc(L('shListAdd')) + '">' + ICON.plus + '</button>') + '</div>' + shopBody();
   }
   // Seite «Gastro»: je aktivierter Gastronomie eine zuklappbare Sektion (Klon des Einkaufs mit eigenem Katalog); «+» legt in dieser Sektion ein Produkt bzw. eine Liste an
@@ -1052,6 +1053,7 @@
       }).join('') + '</div></section>' +
       '<section class="card"><h2>' + esc(L('theme')) + '</h2><div class="segctl">' + opt('light', L('themeLight')) + opt('dark', L('themeDark')) + opt('', L('themeAuto')) + '</div></section>' +
       '<section class="card"><h2>' + esc(L('designTitle')) + '</h2><div class="segctl wrap">' + DESIGNS.map(function (d) { return '<button type="button" class="segbtn' + (design === d.id ? ' on' : '') + '" data-act="set-design" data-val="' + d.id + '" aria-pressed="' + (design === d.id) + '">' + esc(L('design_' + d.id)) + '</button>'; }).join('') + '</div></section>' +
+      (S.me.is_guest ? '' : '<section class="card"><h2>' + esc(L('bringTitle')) + '</h2><p class="muted" style="margin:0 0 10px">' + esc(L('bringHint')) + '</p><div class="segctl">' + [['0', L('bringOff')], ['1', L('bringOn')]].map(function (o) { var on = (o[0] === '1') === !!S.me.show_bring; return '<button type="button" class="segbtn' + (on ? ' on' : '') + '" data-act="set-bring" data-val="' + o[0] + '" aria-pressed="' + on + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></section>') +
       '<section class="card"><h2>' + esc(L('pin')) + '</h2><form data-form="pin">' + fld(L('newPin'), 'pin', 'password', '', 'inputmode="numeric" maxlength="6"') +
       '<button class="btn" type="submit">' + esc(L('changePin')) + '</button></form></section>' +
       '<section class="card"><h2>' + esc(L('installTitle')) + '</h2>' + install + '</section>' +
@@ -1207,18 +1209,19 @@
     if (S.step === 'login') { app.innerHTML = viewLogin(); nav.hidden = true; return; }
     // Reihenfolge wie in der FBRO-App: Profil steht ganz rechts
     var tabs = S.me.is_guest ? [] : [{ id: 'events', label: L('navEvents'), icon: ICON.cal }, { id: 'tasks', label: L('navTasks'), icon: ICON.tasks }, { id: 'shop', label: L('navShop'), icon: ICON.cart }];   // Gäste sehen nur Gastro und Profil
+    if (!S.me.is_guest && S.me.show_bring) tabs.push({ id: 'bring', label: L('navBring'), icon: ICON.bag });   // «Bring»: im Profil ein-/ausschaltbar
     // je aktivierter Gastronomie (Admin → Gastronomie) eine Hauptseite mit eigenem Katalog
     if (enabledGastros().length) tabs.push({ id: 'gastro', label: L('navGastro'), icon: ICON.food });   // eine Seite «Gastro» mit einer Sektion je aktivierter Gastronomie
     if (!S.me.is_guest && (canManageEvents() || canManageGastro())) tabs.push({ id: 'admin', label: L('navAdmin'), icon: ICON.gear });
     tabs.push({ id: 'profile', label: L('navProfile'), icon: ICON.user });
     if (!tabs.some(function (t) { return t.id === S.tab; })) S.tab = tabs[0].id;
-    ['einkauf'].concat(S.gastros.map(function (g) { return g.key; })).forEach(function (k) {   // Standard: Sektionen und «Weitere Produkte» zugeklappt
+    ['einkauf', 'bring'].concat(S.gastros.map(function (g) { return g.key; })).forEach(function (k) {   // Standard: Sektionen und «Weitere Produkte» zugeklappt
       if (S.sec['need-others:' + k] === undefined) S.sec['need-others:' + k] = false;
       if (k !== 'einkauf' && S.sec['gs-' + k] === undefined) S.sec['gs-' + k] = false;
     });
     var open = Array.prototype.map.call(document.querySelectorAll('details.ccel[open]'), function (d) { return d.dataset.k; });
     var banner = S.me.pin_changed ? '' : '<div class="pinbanner" role="status">' + esc(L('pinBanner')) + ' <button class="chip" data-act="goto" data-val="profile">' + esc(L('changePin')) + '</button></div>';
-    var body = S.tab === 'profile' ? viewProfile() : S.tab === 'admin' ? viewAdmin() : S.tab === 'gastro' ? viewGastro() : S.tab === 'tasks' ? viewTasks() : S.tab === 'shop' ? viewShop() : viewEvents();
+    var body = S.tab === 'profile' ? viewProfile() : S.tab === 'admin' ? viewAdmin() : S.tab === 'gastro' ? viewGastro() : S.tab === 'tasks' ? viewTasks() : (S.tab === 'shop' || S.tab === 'bring') ? viewShop() : viewEvents();
     app.innerHTML = banner + '<div class="shell">' + body + '</div>';
     nav.hidden = false;
     var bd = badges();
@@ -1745,6 +1748,10 @@
       case 'mb-menu': if (isAdmin() && member) memberMenu(member); return;
       case 'logout': return logout();
       case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; render(); } return;
+      case 'set-bring':
+        S.me.show_bring = v === '1'; if (!S.me.show_bring && S.tab === 'bring') S.tab = 'shop'; render();
+        sb.from(T('profiles')).update({ show_bring: S.me.show_bring }).eq('id', S.me.id).then(function (r) { if (r && r.error) console.error(r.error); }, function (e3) { console.error(e3); });
+        return;
       case 'set-design':
         if (!DESIGNS.some(function (x) { return x.id === v; })) return;
         S.me.design = v; applyDesign(v); render();
