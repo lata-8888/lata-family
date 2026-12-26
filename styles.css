@@ -436,3 +436,13 @@ textarea[name]{width:100%;font-family:inherit;font-size:1rem;padding:10px 12px;b
 .brsearch{position:fixed;left:0;right:0;bottom:calc(var(--tab) + env(safe-area-inset-bottom));z-index:6;padding:8px 16px;background:var(--bg);border-top:1px solid var(--line)}
 .brsearch .in{max-width:488px;margin:0 auto}
 .brsearch input{display:block;width:100%;padding:12px 14px;border-radius:var(--r-btn);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:1rem}
+
+/* Bring v104: Kachel-Icons gross, ohne Rahmen und einfarbig (Emoji als Graustufen-Silhouette, Hell/Dunkel getrennt abgestimmt) */
+.bt-ico{width:76px;height:76px;border-radius:0;background:none !important;border:0 !important;font-size:3.1rem}
+.bt-ico .tem{font-size:3.6rem;line-height:1;filter:grayscale(1) brightness(.55) contrast(1.35)}
+.bt-ico .tlt{font-size:3.2rem;color:var(--muted)}
+.bt-ico img{border-radius:12px}
+.bt-add .bt-ico{color:var(--muted);font-size:3rem}
+.bt-main{min-height:132px;gap:6px}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .bt-ico .tem{filter:grayscale(1) brightness(1.1) contrast(1.05)}}
+:root[data-theme="dark"] .bt-ico .tem{filter:grayscale(1) brightness(1.1) contrast(1.05)}
