@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v107';
+  var APP_VERSION = 'v108';
 
   /* ---------- Konfiguration & Supabase ---------- */
   var cfg = window.APP_CONFIG || {};
@@ -162,19 +162,22 @@
   /* ---------- Bring: Kachelbilder ---------- */
   // Kachel-Bilder: Emoji, auf der Kachel «Ton in Ton» (Graustufen, in die Kachelfarbe eingeblendet, siehe CSS); Wahl im Dialog «Produkt bearbeiten»
   var IMG_EMOJI = ['🥛', '🧀', '🥚', '🍞', '🥐', '🥖', '🥩', '🍗', '🥓', '🌭', '🍕', '🐟', '🦐', '🥦', '🥕', '🌽', '🍅', '🥔', '🧅', '🧄', '🥒', '🥬', '🥗', '🍎', '🍌', '🍇', '🍓', '🍋', '🍊', '🍑', '🥑', '🍝', '🍚', '🍜', '🥫', '🫙', '🍫', '🍪', '🍰', '🍦', '🍯', '🧂', '☕', '🍵', '🍺', '🍻', '🍷', '🍾', '💧', '🧃', '🥤', '🧻', '🧴', '🧼', '🪥', '🧽', '🧹', '🗑️', '🧺', '🪒', '🔋', '💡', '🕯️', '📦', '📜', '🥣', '🤧', '💊', '🩹', '🍼', '🐶', '🦴', '🐱', '🌱', '🪴', '🛒'];
+  // eigene Bilder, die es als Emoji nicht gibt (grau schattiert, damit sie wie die Emojis «Ton in Ton» wirken): x:ichnusa = bauchige Bierflasche, x:weizen = Weissbierglas
+  var CUSTOM_IMG = { ichnusa: '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#858585"/><stop offset=".35" stop-color="#dcdcdc"/><stop offset="1" stop-color="#6a6a6a"/></linearGradient></defs><rect x="20.5" y="2" width="7" height="4.5" rx="1.3" fill="#5c5c5c"/><path d="M21.5 6.5h5V20c0 3 8.500 4 8.500 11.500 0 7.500-3.500 11.500-11 11.500S13 39 13 31.500C13 24 21.500 23 21.500 20z" fill="url(#gb)"/><path d="M21.500 6.5h5V8h-5z" fill="#444"/><path d="M13.500 30h21v7.500c-2 3.500-5.500 5-10.500 5s-8.500-1.500-10.500-5z" fill="#f4f4f4"/><path d="M13.500 30h21" stroke="#555" stroke-width="1.2"/><path d="M18 34h12M19 37.500h10" stroke="#8a8a8a" stroke-width="1.5" stroke-linecap="round"/><path d="M15.5 24.5c-1.5 2-2.2 3.5-2.2 4.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".7"/><path d="M22.6 10.5v4.5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".6"/></svg>', weizen: '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="gw" x1="0" x2="1"><stop offset="0" stop-color="#7a7a7a"/><stop offset=".4" stop-color="#c9c9c9"/><stop offset="1" stop-color="#6a6a6a"/></linearGradient></defs><path d="M19 43h10c0-6 2-9 4.5-14 3-6.5 3-14 1.5-20.5H13c-1.5 6.5-1.5 14 1.5 20.5C17 34 19 37 19 43z" fill="url(#gw)"/><path d="M12.5 11c-1.5-3.5 1-6.5 5-6 1.5-2 5-2.5 7-.8 2.5-1.8 6.5-1.2 7.5 1.3 3.5-.5 5.5 2.5 4 5.5z" fill="#fff"/><path d="M13.5 11h21" stroke="#e8e8e8" stroke-width="1.5"/><circle cx="19" cy="8" r="1.2" fill="#cfcfcf"/><circle cx="26" cy="6.5" r="1.4" fill="#cfcfcf"/><circle cx="31" cy="8.5" r="1" fill="#cfcfcf"/><path d="M17.5 16c-.8 5-.2 10 1.8 14.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".6"/><path d="M18 43h12" stroke="#555" stroke-width="1.8" stroke-linecap="round"/><circle cx="26" cy="22" r=".9" fill="#fff" opacity=".6"/><circle cx="29" cy="28" r=".9" fill="#fff" opacity=".6"/><circle cx="24" cy="33" r=".9" fill="#fff" opacity=".6"/></svg>' };
   var ICON_EMOJI = {'milk': '🥛', 'cheese': '🧀', 'egg': '🥚', 'bread': '🍞', 'meat': '🥩', 'fish': '🐟', 'tomato': '🍅', 'potato': '🥔', 'onion': '🧅', 'apple': '🍎', 'banana': '🍌', 'grapes': '🍇', 'lemon': '🍋', 'pasta': '🍝', 'can': '🥫', 'chocolate': '🍫', 'cookie': '🍪', 'icecream': '🍦', 'coffee': '☕', 'beer': '🍺', 'wine': '🍷', 'water': '💧', 'juice': '🧃', 'soda': '🥤', 'toiletpaper': '🧻', 'lotion': '🧴', 'soap': '🧼', 'toothbrush': '🪥', 'sponge': '🧽', 'broom': '🧹', 'trash': '🗑️', 'battery': '🔋', 'bulb': '💡', 'baby': '🍼', 'bone': '🦴', 'cat': '🐱', 'pill': '💊', 'plant': '🌱', 'candle': '🕯️', 'box': '📦', 'paper': '📜', 'bowl': '🥣', 'tissue': '🤧', 'wipes': '🧼', 'salad': '🥗', 'sauce': '🫙', 'jar': '🫙', 'tin': '🧴'};   // frühere Linien-Icons («i:schluessel», v105/v106) auf Emoji abbilden
   // Inhalt einer Kachel: Foto (data-URL, nur jpeg/png/webp), Emoji oder der Anfangsbuchstabe
   function imgInner(v, name) {
     v = String(v || '');
     if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)) return '<img src="' + v + '" alt="">';
     if (v.indexOf('i:') === 0) v = ICON_EMOJI[v.slice(2)] || '';
+    if (v.indexOf('x:') === 0) return CUSTOM_IMG[v.slice(2)] ? '<span class="tem">' + CUSTOM_IMG[v.slice(2)] + '</span>' : '<span class="tlt">' + esc(String(name || '?').trim().charAt(0).toUpperCase() || '?') + '</span>';
     if (v) return '<span class="tem">' + esc(v) + '</span>';
     return '<span class="tlt">' + esc(String(name || '?').trim().charAt(0).toUpperCase() || '?') + '</span>';
   }
   function imgPickHtml(f) {
     return '<div class="fld"><span>' + esc(f.label) + '</span><div class="imgpick" data-name="' + esc(f.name) + '" data-letter="' + esc(f.letter || '') + '"><input type="hidden" name="' + f.name + '" value="' + esc(f.value || '') + '">' +
       '<div class="imgtop"><div class="bt-ico imgprev"></div><div class="imgbtns"><label class="btn ghost sm">' + esc(L('bringPhoto')) + '<input type="file" accept="image/*" hidden></label><button type="button" class="btn ghost sm" data-imgclear>' + esc(L('bringNoImg')) + '</button></div></div>' +
-      '<div class="imggrid">' + IMG_EMOJI.map(function (e) { return '<button type="button" data-e="' + esc(e) + '" aria-label="' + esc(e) + '"><span class="tem">' + e + '</span></button>'; }).join('') + '</div></div></div>';
+      '<div class="imggrid">' + ['x:ichnusa', 'x:weizen'].concat(IMG_EMOJI).map(function (e) { return '<button type="button" data-e="' + esc(e) + '" aria-label="' + esc(e) + '">' + imgInner(e, '') + '</button>'; }).join('') + '</div></div></div>';
   }
   // Foto auf 96×96 verkleinern (quadratisch zugeschnitten, JPEG): bleibt klein genug für die Datenbankspalte
   function shrinkImage(file, cb) {

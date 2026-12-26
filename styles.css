@@ -460,3 +460,8 @@ textarea[name]{width:100%;font-family:inherit;font-size:1rem;padding:10px 12px;b
 .imggrid button.on{box-shadow:0 0 0 3px var(--ink);border-color:transparent}
 .imgprev{background:color-mix(in srgb,var(--crown) 90%,#000) !important;border-radius:10px;width:64px;height:64px}
 .imgprev{isolation:isolate}.imgprev .tem{font-size:2.8rem}
+
+/* Bring v108: eigene Bilder (SVG) wie die Emojis gross und Ton in Ton */
+.bt-ico .tem svg{width:3.6rem;height:3.6rem;display:block}
+.imggrid button .tem svg{width:1.9rem;height:1.9rem;display:block}
+.imgprev .tem svg{width:3rem;height:3rem;display:block}
