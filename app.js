@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v106';
+  var APP_VERSION = 'v107';
 
   /* ---------- Konfiguration & Supabase ---------- */
   var cfg = window.APP_CONFIG || {};
@@ -160,75 +160,21 @@
   }
   // Bottom-Sheet mit Formular → Promise(Werte | null)
   /* ---------- Bring: Kachelbilder ---------- */
-  // Kachel-Icons: einfache weisse Linienzeichnungen (24×24, Strich), Schlüssel in lata-products.img als «i:schluessel»
-  var ICON_SET = {
-    milk: 'M8 3h8v3l2.5 3.5V20a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V9.5L8 6z M5.5 9.5h13 M9.5 14h5 M9.5 17h5',
-    cheese: 'M3 18v-5L21 6v12z M3 13l18 5 M8 16.5h.01 M14 15.5h.01 M17 9.5h.01',
-    egg: 'M12 3c3.5 0 6.5 5 6.5 9.5a6.5 6.5 0 0 1-13 0C5.5 8 8.5 3 12 3z M9 14a3.2 3.2 0 0 0 3 3',
-    bread: 'M4.5 11A3.5 3.5 0 0 1 6 4.5C7 3.5 9.5 3 12 3s5 .5 6 1.5A3.5 3.5 0 0 1 19.5 11V19a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z M9 11v5 M12 11v5 M15 11v5',
-    meat: 'M4 13c0-5 4-9 9-9 4.5 0 7 2.5 7 6 0 6-5 10-10 10-3.5 0-6-3-6-7z M8.5 11c2 1.5 4 1.5 6 0 M9 15.5c2-1 4-1 6 0',
-    fish: 'M2.5 12c3-4.5 8-6 12.5-3l6.5-3v12l-6.5-3c-4.5 3-9.5 1.5-12.5-3z M7.5 11h.01',
-    tomato: 'M12 7.5c-5 0-8.5 3-8.5 6.5S7 21 12 21s8.5-3.5 8.5-7-3.5-6.5-8.5-6.5z M12 7.5L9 5 M12 7.5l3-2.5 M12 7.5V3.5',
-    potato: 'M5 9c2.5-4 9-4.5 12.5-1.5 3 2.5 3 7.5-.5 10.5-3.5 3-9 2.5-11.5-.5S3.5 11 5 9z M9 10h.01 M14 12.5h.01 M11 15.5h.01',
-    onion: 'M12 5c3.5 2.5 7 5.5 7 9.5a7 7 0 0 1-14 0C5 10.5 8.5 7.5 12 5z M12 5V2.5 M12 5c-2.5 3-3.5 6-3.5 10 M12 5c2.5 3 3.5 6 3.5 10',
-    apple: 'M12 7c-3-2-7.5-.5-7.5 5 0 4 3 8.5 5.5 8.5 1 0 1.5-.5 2-.5s1 .5 2 .5c2.5 0 5.5-4.5 5.5-8.5C19.5 6.5 15 5 12 7z M12 7c0-2 1-3.5 3-4',
-    banana: 'M4 8c-.5 7 4 12 11 12 2.5 0 4.5-.8 5.5-2-6.5.5-11-2.5-12-10z M4 8l-.5-3 3-.5.5 3',
-    grapes: 'M8.5 7a2 2 0 1 0 .01 0 M12 7a2 2 0 1 0 .01 0 M15.5 7a2 2 0 1 0 .01 0 M10.25 11.5a2 2 0 1 0 .01 0 M13.75 11.5a2 2 0 1 0 .01 0 M12 16a2 2 0 1 0 .01 0 M12 5V2.5 M12 2.5c1.5 0 3 .5 4 1.5',
-    lemon: 'M3.5 12c0-4 4-7 8.5-7s8.5 3 8.5 7-4 7-8.5 7-8.5-3-8.5-7z M2 12h1.5 M20.5 12H22 M9 9.5c1-1 2.2-1.5 3.5-1.5',
-    pasta: 'M3 12h18a9 8 0 0 1-9 8 9 8 0 0 1-9-8z M7 12c0-3 1.5-5 3-6 M11 12c0-3 1.5-6 3-7 M15 12c0-2 1-4 2.5-5',
-    can: 'M6 6c0-1.5 2.5-2.5 6-2.5s6 1 6 2.5v12c0 1.5-2.5 2.5-6 2.5s-6-1-6-2.5z M6 6c0 1.5 2.5 2.5 6 2.5s6-1 6-2.5 M6 13h12',
-    chocolate: 'M5 3h14v18H5z M5 9h14 M5 15h14 M12 3v18',
-    cookie: 'M20 12a8 8 0 1 1-8-8 3 3 0 0 0 4 3 3 3 0 0 0 4 5z M9 10h.01 M13 13h.01 M9 15h.01 M15.5 16.5h.01',
-    icecream: 'M7.5 11a4.5 4.5 0 1 1 9 0z M7 11h10L12 21z M10 14l2 4',
-    coffee: 'M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z M17 10h1.5a2.5 2.5 0 0 1 0 5H17 M8 3v3 M12 3v3',
-    beer: 'M5 8h11v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z M16 10h2.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H16 M9 11v6 M12 11v6 M5 8c.5-2.5 3-3 4-2 1.5-1.5 4-1 5 .5 1 0 2 .5 2 1.5',
-    wine: 'M7 3h10l-.5 6a4.5 4.5 0 0 1-9 0z M12 13.5V20 M8.5 20h7 M7.5 8h9',
-    water: 'M12 3c4 4.5 6.5 8 6.5 11a6.5 6.5 0 0 1-13 0C5.5 11 8 7.5 12 3z M9 15a3 3 0 0 0 3 3',
-    juice: 'M6 8h11v13H6z M6 8l2.5-3h6L17 8 M13 5l2.5-3h3 M6 14h11 M9 17.5h5',
-    soda: 'M6.5 8h11L16 21H8z M5 8h14 M9 8l.5-4h5l.5 4 M14.5 4L16 2',
-    toiletpaper: 'M4 12a8 5 0 1 0 16 0 8 5 0 1 0-16 0 M4 12v5c0 2.5 3.5 4.5 8 4.5s8-2 8-4.5v-5 M10.5 12a1.5 1 0 1 0 3 0 1.5 1 0 1 0-3 0',
-    lotion: 'M9 7h6a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z M12 7V4h3.5 M10 12h4v4h-4z',
-    soap: 'M4 10a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z M9 13h.01 M13 12h.01 M15 15.5h.01 M9.5 4a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0 M15 3.5a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
-    toothbrush: 'M21 3L9.5 14.5 M3.5 16.5l4-4 4 4-4 4z M5 13l-1.5-1.5 M7 11l-1.5-1.5',
-    sponge: 'M4 9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M8 11h.01 M13 12h.01 M16 10h.01 M10 15h.01 M15 15.5h.01',
-    broom: 'M13 3l-3.5 9 M6 12h8l3 9H3z M7 16l-.5 5 M11 16l.5 5',
-    trash: 'M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6',
-    battery: 'M8 6V4h8v2 M7 6h10v15H7z M12 10v4 M10 12h4',
-    bulb: 'M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 11c.7.7 1 1.5 1 2.5h5c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',
-    baby: 'M10 3h4v2h-4z M9 5h6v2l1 2v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l1-2z M8 13h3 M8 16h3',
-    bone: 'M17 3a2.5 2.5 0 0 1 3 3.5 2.5 2.5 0 0 1-3.5 3L9.5 16.5a2.5 2.5 0 0 1-3 3.5A2.5 2.5 0 0 1 3.5 17a2.5 2.5 0 0 1 3.5-3.5L14 6.5A2.5 2.5 0 0 1 17 3z',
-    cat: 'M4 4l4 3.5h8L20 4v10a8 7 0 0 1-16 0z M9 12.5h.01 M15 12.5h.01 M11 16h2',
-    pill: 'M10.5 20.5a4.95 4.95 0 0 1-7-7l10-10a4.95 4.95 0 0 1 7 7z M8.5 8.5l7 7',
-    plant: 'M12 21V11 M12 11c0-4 3-6 7-6 0 4-3 6-7 6z M12 14c0-3-2.5-5-6-5 0 3.5 2.5 5 6 5z M8 21h8',
-    candle: 'M10 11h4v10h-4z M12 3c1.5 2 2 3 2 4a2 2 0 0 1-4 0c0-1 .5-2 2-4z M8 21h8',
-    box: 'M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z M3 7.5L12 12l9-4.5 M12 12v9',
-    paper: 'M6 3h9l4 4v14H6z M15 3v4h4 M9 12h7 M9 16h7',
-    bowl: 'M3 12h18a9 8 0 0 1-9 8 9 8 0 0 1-9-8z M9 12l7-8 M15 4l2 2',
-    tissue: 'M3 13h18v8H3z M3 13l2-3h14l2 3 M8 10c0-3 1.5-5 4-6 2.5 1 4 3 4 6',
-    wipes: 'M4 10h16v10H4z M4 10l2-4h12l2 4 M10 15h4 M9 6c0-2 2-3 3-3s3 1 3 3',
-    salad: 'M3 13h18a9 7 0 0 1-9 7 9 7 0 0 1-9-7z M6.5 13c-1-4 1.5-7 5-7 1.5-1.5 4.5-1.5 5.5.5 2 .5 3 2.5 3 4.5 M10 13c-.5-2 .5-4 2-5',
-    sauce: 'M10 3h4v4l2.5 3V20a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1V10L10 7z M7.5 14h9',
-    jar: 'M8 4h8v3H8z M7 7h10v13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z M7 12h10 M7 16h10',
-    tin: 'M3 9c0-2 4-3 9-3s9 1 9 3-4 3-9 3-9-1-9-3z M3 9v7c0 2 4 3 9 3s9-1 9-3V9 M8 15h8'
-  };
-  var EMOJI_ICON = {"🥛": "milk", "🧀": "cheese", "🥚": "egg", "🍞": "bread", "🥐": "bread", "🥩": "meat", "🍗": "meat", "🐟": "fish", "🥦": "salad", "🥗": "salad", "🥕": "plant", "🍅": "tomato", "🥔": "potato", "🧅": "onion", "🍎": "apple", "🍌": "banana", "🍇": "grapes", "🍓": "apple", "🍋": "lemon", "🥑": "lemon", "🍝": "pasta", "🍚": "pasta", "🥫": "can", "🍫": "chocolate", "🍪": "cookie", "🍦": "icecream", "☕": "coffee", "🍺": "beer", "🍷": "wine", "💧": "water", "🧃": "juice", "🥤": "soda", "🧻": "toiletpaper", "🧴": "lotion", "🧼": "soap", "🪥": "toothbrush", "🧽": "sponge", "🧹": "broom", "🗑️": "trash", "🔋": "battery", "💡": "bulb", "👶": "baby", "🐶": "bone", "🐱": "cat", "💊": "pill", "🌱": "plant", "🕯️": "candle", "📦": "box", "📜": "paper", "🥣": "bowl", "🤧": "tissue", "🫙": "sauce"};   // ältere Emoji-Bilder auf passende Icons abbilden
-  function iconSvg(key) {
-    var d = ICON_SET[key]; if (!d) return '';
-    return '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true">' + d.split(/ (?=M)/).map(function (p) { return '<path d="' + p + '"/>'; }).join('') + '</svg>';
-  }
-  // Inhalt einer Kachel: Foto (data-URL, nur jpeg/png/webp), Icon, Emoji (weiss) oder der Anfangsbuchstabe
+  // Kachel-Bilder: Emoji, auf der Kachel «Ton in Ton» (Graustufen, in die Kachelfarbe eingeblendet, siehe CSS); Wahl im Dialog «Produkt bearbeiten»
+  var IMG_EMOJI = ['🥛', '🧀', '🥚', '🍞', '🥐', '🥖', '🥩', '🍗', '🥓', '🌭', '🍕', '🐟', '🦐', '🥦', '🥕', '🌽', '🍅', '🥔', '🧅', '🧄', '🥒', '🥬', '🥗', '🍎', '🍌', '🍇', '🍓', '🍋', '🍊', '🍑', '🥑', '🍝', '🍚', '🍜', '🥫', '🫙', '🍫', '🍪', '🍰', '🍦', '🍯', '🧂', '☕', '🍵', '🍺', '🍻', '🍷', '🍾', '💧', '🧃', '🥤', '🧻', '🧴', '🧼', '🪥', '🧽', '🧹', '🗑️', '🧺', '🪒', '🔋', '💡', '🕯️', '📦', '📜', '🥣', '🤧', '💊', '🩹', '🍼', '🐶', '🦴', '🐱', '🌱', '🪴', '🛒'];
+  var ICON_EMOJI = {'milk': '🥛', 'cheese': '🧀', 'egg': '🥚', 'bread': '🍞', 'meat': '🥩', 'fish': '🐟', 'tomato': '🍅', 'potato': '🥔', 'onion': '🧅', 'apple': '🍎', 'banana': '🍌', 'grapes': '🍇', 'lemon': '🍋', 'pasta': '🍝', 'can': '🥫', 'chocolate': '🍫', 'cookie': '🍪', 'icecream': '🍦', 'coffee': '☕', 'beer': '🍺', 'wine': '🍷', 'water': '💧', 'juice': '🧃', 'soda': '🥤', 'toiletpaper': '🧻', 'lotion': '🧴', 'soap': '🧼', 'toothbrush': '🪥', 'sponge': '🧽', 'broom': '🧹', 'trash': '🗑️', 'battery': '🔋', 'bulb': '💡', 'baby': '🍼', 'bone': '🦴', 'cat': '🐱', 'pill': '💊', 'plant': '🌱', 'candle': '🕯️', 'box': '📦', 'paper': '📜', 'bowl': '🥣', 'tissue': '🤧', 'wipes': '🧼', 'salad': '🥗', 'sauce': '🫙', 'jar': '🫙', 'tin': '🧴'};   // frühere Linien-Icons («i:schluessel», v105/v106) auf Emoji abbilden
+  // Inhalt einer Kachel: Foto (data-URL, nur jpeg/png/webp), Emoji oder der Anfangsbuchstabe
   function imgInner(v, name) {
     v = String(v || '');
     if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)) return '<img src="' + v + '" alt="">';
-    var k = v.indexOf('i:') === 0 ? v.slice(2) : EMOJI_ICON[v];
-    if (k && ICON_SET[k]) return iconSvg(k);
+    if (v.indexOf('i:') === 0) v = ICON_EMOJI[v.slice(2)] || '';
     if (v) return '<span class="tem">' + esc(v) + '</span>';
     return '<span class="tlt">' + esc(String(name || '?').trim().charAt(0).toUpperCase() || '?') + '</span>';
   }
   function imgPickHtml(f) {
     return '<div class="fld"><span>' + esc(f.label) + '</span><div class="imgpick" data-name="' + esc(f.name) + '" data-letter="' + esc(f.letter || '') + '"><input type="hidden" name="' + f.name + '" value="' + esc(f.value || '') + '">' +
       '<div class="imgtop"><div class="bt-ico imgprev"></div><div class="imgbtns"><label class="btn ghost sm">' + esc(L('bringPhoto')) + '<input type="file" accept="image/*" hidden></label><button type="button" class="btn ghost sm" data-imgclear>' + esc(L('bringNoImg')) + '</button></div></div>' +
-      '<div class="imggrid">' + Object.keys(ICON_SET).map(function (k) { return '<button type="button" data-e="i:' + k + '" aria-label="' + k + '">' + iconSvg(k) + '</button>'; }).join('') + '</div></div></div>';
+      '<div class="imggrid">' + IMG_EMOJI.map(function (e) { return '<button type="button" data-e="' + esc(e) + '" aria-label="' + esc(e) + '"><span class="tem">' + e + '</span></button>'; }).join('') + '</div></div></div>';
   }
   // Foto auf 96×96 verkleinern (quadratisch zugeschnitten, JPEG): bleibt klein genug für die Datenbankspalte
   function shrinkImage(file, cb) {

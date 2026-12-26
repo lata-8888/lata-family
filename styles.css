@@ -439,12 +439,11 @@ textarea[name]{width:100%;font-family:inherit;font-size:1rem;padding:10px 12px;b
 
 /* Bring v105 (Vorbild: Bring!-App): farbige Kacheln, weisse Linien-Icons, weisser Name; Rand rot = noch nicht gekauft, grün = gekauft */
 .tgrid{gap:8px}
-.bt-main{background:color-mix(in srgb,var(--crown) 90%,#000);color:#fff;border:0;border-radius:10px;min-height:140px;padding:14px 6px 10px;gap:8px;box-shadow:inset 0 0 0 3px transparent}
+.bt-main{isolation:isolate;background:color-mix(in srgb,var(--crown) 90%,#000);color:#fff;border:0;border-radius:10px;min-height:140px;padding:14px 6px 10px;gap:8px;box-shadow:inset 0 0 0 3px transparent}
 .btile.st-need .bt-main{border:0;background:color-mix(in srgb,var(--crown) 90%,#000);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
 .btile.st-done .bt-main{border:0;opacity:.55;filter:saturate(.35);background:color-mix(in srgb,var(--crown) 90%,#000);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
 .bt-ico,.btile.st-need .bt-ico,.btile.st-done .bt-ico{width:76px;height:76px;border-radius:0;background:none !important;border:0 !important;color:#fff;font-size:3rem}
-.bt-ico .ti{width:76px;height:76px;fill:none;stroke:#fff;stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
-.bt-ico .tem{font-size:3.2rem;line-height:1;filter:brightness(0) invert(1)}
+.bt-ico .tem{font-size:3.4rem;line-height:1;filter:grayscale(1) contrast(1.15);mix-blend-mode:screen}
 .bt-ico .tlt{font-size:3.2rem;color:#fff;opacity:.92}
 .bt-ico img{border-radius:10px}
 .bt-name{color:#fff;font-size:.88rem}
@@ -454,9 +453,10 @@ textarea[name]{width:100%;font-family:inherit;font-size:1rem;padding:10px 12px;b
 .bt-add .bt-main{background:none;box-shadow:none;border:2px dashed var(--line);color:var(--muted)}
 .bt-add .bt-ico{color:var(--muted);font-size:3rem}
 .bt-add .bt-name{color:var(--muted)}
-.imggrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.imggrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;max-height:190px}
 .imggrid button{background:color-mix(in srgb,var(--crown) 90%,#000);border-radius:8px;padding:5px 0;display:flex;justify-content:center}
-.imggrid button .ti{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round}
+.imggrid button .tem{font-size:1.7rem;line-height:1.1;filter:grayscale(1) contrast(1.15);mix-blend-mode:screen}
+.imggrid button{isolation:isolate}
 .imggrid button.on{box-shadow:0 0 0 3px var(--ink);border-color:transparent}
 .imgprev{background:color-mix(in srgb,var(--crown) 90%,#000) !important;border-radius:10px;width:64px;height:64px}
-.imgprev .ti{width:64px;height:64px}
+.imgprev{isolation:isolate}.imgprev .tem{font-size:2.8rem}
