@@ -5,8 +5,10 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1626;--surface:#182238;--ink:#EEF1F6;--muted:#9AA5BA;--line:#2B3853;--yes:#34B58F;--yes-soft:#15382F;--no:#E27B62;--no-soft:#40241E;--open:#3A4762;--onink:#0F1626;--focus:#7FA6FF;--accent:#5B9BD5;--crown:#5B9BD5;--crown-soft:#1B2E45}}
 :root[data-theme="dark"]{--bg:#0F1626;--surface:#182238;--ink:#EEF1F6;--muted:#9AA5BA;--line:#2B3853;--yes:#34B58F;--yes-soft:#15382F;--no:#E27B62;--no-soft:#40241E;--open:#3A4762;--onink:#0F1626;--focus:#7FA6FF;--accent:#5B9BD5;--crown:#5B9BD5;--crown-soft:#1B2E45}
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased;padding-bottom:calc(var(--tab) + env(safe-area-inset-bottom))}
+html{-webkit-text-size-adjust:100%;height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+/* Seitenaufbau: nur #app scrollt, die Fussleiste ist ein fester Teil des Bildschirms (kein «fixed» mehr: auf dem iPhone wanderte die Leiste beim Scrollen mit) */
+#app{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 h1,h2,h3{font-family:var(--font-head);font-weight:700;margin:0;letter-spacing:var(--head-ls);text-transform:var(--head-tt);line-height:1.05}
@@ -22,7 +24,7 @@ p{margin:0}
 .week{font-family:var(--font-head);font-weight:600;font-size:1.15rem;color:var(--muted);margin:26px 0 10px;letter-spacing:.03em}
 
 /* Anmeldung */
-.authwrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.authwrap{min-height:100%;display:grid;place-items:center;padding:20px}
 .authcard{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:22px}
 .authcard h1{margin-bottom:8px}
 .authcard p{margin-bottom:18px}
@@ -133,7 +135,7 @@ p{margin:0}
 .profile-row:last-of-type{border-bottom:0}
 
 /* Tab-Leiste: volle Breite, Tabs auf Inhaltsbreite begrenzt */
-.tabbar{position:fixed;left:0;right:0;bottom:0;padding:6px max(8px,calc((100% - 520px)/2)) calc(6px + env(safe-area-inset-bottom));display:flex;gap:4px;background:var(--surface);border-top:1px solid var(--line);z-index:20}
+.tabbar{position:relative;flex:0 0 auto;padding:6px max(8px,calc((100% - 520px)/2)) calc(6px + env(safe-area-inset-bottom));display:flex;gap:4px;background:var(--surface);border-top:1px solid var(--line);z-index:20}
 .tabbar[hidden]{display:none}
 .tab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:var(--r-btn);background:none;border:0;color:var(--muted);font-size:.8rem;font-weight:600}
 .tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -432,8 +434,9 @@ textarea[name]{width:100%;font-family:inherit;font-size:1rem;padding:10px 12px;b
 .brfold{display:flex;align-items:center;gap:6px;width:100%;justify-content:flex-start;background:none;border:0;padding:4px 0;text-align:left;font-family:var(--font-head);font-weight:700;cursor:pointer}
 .brfold .accfold{width:34px;height:32px;margin-left:auto}
 .brempty{margin:8px 0 18px}
-.brpad{height:70px}
-.brsearch{position:fixed;left:0;right:0;bottom:calc(var(--tab) + env(safe-area-inset-bottom));z-index:6;padding:8px 16px;background:var(--bg);border-top:1px solid var(--line)}
+.brpad{height:12px}
+.brsearch{position:sticky;bottom:0;margin:auto -16px 0;z-index:6;padding:8px 16px;background:var(--bg);border-top:1px solid var(--line)}
+.shell:has(.brsearch){display:flex;flex-direction:column;min-height:100%;padding-bottom:0}
 .brsearch .in{max-width:488px;margin:0 auto}
 .brsearch input{display:block;width:100%;padding:12px 14px;border-radius:var(--r-btn);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:1rem}
 

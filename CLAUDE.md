@@ -20,6 +20,9 @@ Familien-App (Events, Tasks, Einkauf) im eigenen Supabase-Projekt `lata-family` 
 ## Gemeinsames Supabase-Projekt (wichtig)
 Teilt sich das Projekt mit der Vorlage `APP_TMPL_DEV`: gleiche Logins (`auth.users`), aber **eigene Tabellen mit Präfix `lata-`** (`lata-profiles`, `lata-events`, `lata-tasks`, `lata-products`, `lata-wishes`, `lata-shop_lists`, `lata-recurring_tasks` …) und **eigene Funktionen mit Präfix `lata_`**. Das Präfix kommt aus `config.js` (`TABLE_PREFIX`, `FUNCTION_PREFIX`, `STORAGE_SUFFIX`); im Code immer `T('tabelle')` und `F('funktion')`. Neue Tabellen/Funktionen **immer** mit diesen Präfixen anlegen, die Vorlagen-Tabellen nie anfassen. Personen entfernen löscht den gemeinsamen Login nur, wenn keine andere App ihn braucht; eine Handynummer ändern geht nur in der App, in der die Person zuerst angelegt wurde (`PHONE_SHARED`).
 
+## Seitenaufbau (Fussleiste)
+Die Fussleiste (`#nav.tabbar`) ist **kein `position: fixed`**, sondern ein fester Teil des Bildschirm-Layouts: `body` ist eine Spalte mit der Höhe `100dvh` (`overflow: hidden`), nur der Container **`#app` scrollt** (`overflow-y: auto`), die Leiste steht darunter. Grund: auf dem iPhone wanderte die feste Leiste beim Scrollen mit (stand mitten im Bild). Folgen: `window.scrollTo` gibt es nicht mehr, nach oben scrollen mit `toTop()`; das Bring-Suchfeld ist `position: sticky; bottom: 0` am Ende von `#app`; Anmeldeseiten sind `min-height: 100%` des Containers. Neue Seiten brauchen nichts Besonderes, solange sie in `#app` gezeichnet werden.
+
 ## Stack
 Vanilla-JS-PWA ohne Build, GitHub Pages + Supabase (Auth, Postgres, RLS, Realtime). Library: supabase-js 2.45.4 via `cdn.jsdelivr.net` (fixe Version). Schriften über Google Fonts (Barlow, Fredoka, Nunito, Inter, Playfair Display).
 

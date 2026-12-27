@@ -2,7 +2,10 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v108';
+  var APP_VERSION = 'v109';
+
+  // nach oben scrollen: es scrollt der Container #app (die Fussleiste steht fest darunter), nicht die Seite
+  function toTop() { var sc = document.getElementById('app'); if (sc) sc.scrollTop = 0; window.scrollTo(0, 0); }
 
   /* ---------- Konfiguration & Supabase ---------- */
   var cfg = window.APP_CONFIG || {};
@@ -326,7 +329,7 @@
       });
       // Dialog immer ganz oben zeigen: Fokus ohne Scrollen, Dialog und Seite auf Anfang
       var first = form.querySelector('input'); if (first) first.focus({ preventScroll: true });
-      form.scrollTop = 0; window.scrollTo(0, 0);
+      form.scrollTop = 0; toTop();
     });
   }
   function askConfirm(title, message, danger) {
@@ -454,7 +457,7 @@
       if (!S.me) throw new Error(L('noProfile'));
       if (S.me.language && LANGS.indexOf(S.me.language) > -1) setLang(S.me.language);
       if (S.me.theme) setTheme(S.me.theme);
-      S.tab = 'events'; S.step = 'app'; S.err = ''; subscribe(); render(); window.scrollTo(0, 0);
+      S.tab = 'events'; S.step = 'app'; S.err = ''; subscribe(); render(); toTop();
       extendSeries().then(function () { render(); }, function (e2) { console.error(e2); });
     } catch (e) { console.error(e); S.step = 'login'; S.err = errText(e); try { await sb.auth.signOut(); } catch (e2) { /* ignorieren */ } render(); }
   }
@@ -1666,7 +1669,7 @@
     var ev = S.events.filter(function (x) { return x.id === id; })[0];
     var rpc = function (fn, args, msg) { return act(async function () { var r = await sb.rpc(F(fn), args); if (r.error) throw r.error; }, msg); };
     switch (a) {
-      case 'goto': if (v === 'admin') ADMIN_KEYS.forEach(function (k) { S.sec[k] = false; }); S.tab = v; render(); return window.scrollTo(0, 0);
+      case 'goto': if (v === 'admin') ADMIN_KEYS.forEach(function (k) { S.sec[k] = false; }); S.tab = v; render(); return toTop();
       case 'sec': S.sec[id] = !(S.sec[id] !== false); return render();
       case 'who': S.open['ev:' + id] = !S.open['ev:' + id]; return render();
       case 'need-qty': {
