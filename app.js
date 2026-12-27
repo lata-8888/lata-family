@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v109';
+  var APP_VERSION = 'v110';
 
   // nach oben scrollen: es scrollt der Container #app (die Fussleiste steht fest darunter), nicht die Seite
   function toTop() { var sc = document.getElementById('app'); if (sc) sc.scrollTop = 0; window.scrollTo(0, 0); }
@@ -1039,6 +1039,8 @@
       var open = S.sec['bring-done'] !== false;
       html += '<button type="button" class="brh brfold" data-act="sec" data-id="bring-done" aria-expanded="' + open + '">' + esc(L('bringRecent')) + ' <span class="cnt">(' + done.length + ')</span><span class="accfold' + (open ? ' open' : '') + '" aria-hidden="true">' + ICON.chev + '</span></button>' + (open ? grid(done.map(function (p) { return bringTile(p); })) : '');
     }
+    // darunter wie in der Wunschliste: «Meine Favoriten» und «Weitere Produkte» (zugeklappt; Kästchen = auf die Einkaufsliste, Stern, Stift)
+    html += viewNeeds();
     return html;
   }
   function viewBring() {
@@ -1337,6 +1339,7 @@
     if (!tabs.some(function (t) { return t.id === S.tab; })) S.tab = tabs[0].id;
     ['einkauf', 'bring'].concat(S.gastros.map(function (g) { return g.key; })).forEach(function (k) {   // Standard: Sektionen und «Weitere Produkte» zugeklappt
       if (S.sec['need-others:' + k] === undefined) S.sec['need-others:' + k] = false;
+      if (k === 'bring' && S.sec['need-open:bring'] === undefined) S.sec['need-open:bring'] = false;
       if (k !== 'einkauf' && S.sec['gs-' + k] === undefined) S.sec['gs-' + k] = false;
     });
     var open = Array.prototype.map.call(document.querySelectorAll('details.ccel[open]'), function (d) { return d.dataset.k; });
