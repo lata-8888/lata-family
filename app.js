@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v112';
+  var APP_VERSION = 'v113';
 
   // nach oben scrollen: es scrollt der Container #app (die Fussleiste steht fest darunter), nicht die Seite
   function toTop() { var sc = document.getElementById('app'); if (sc) sc.scrollTop = 0; window.scrollTo(0, 0); }
@@ -1008,6 +1008,23 @@
     if (S.bringList && listById(S.bringList)) return S.bringList;
     return ls.length ? ls[0].id : '';
   }
+  // Suchtreffer-Güte eines Namens: 0 = alle Suchwörter kommen als Teilwort vor, 1 = Wortanfang stimmt mit höchstens einem Tippfehler, 2 = Buchstaben in Reihenfolge, 9 = kein Treffer (ähnliche Treffer erst ab 3 Buchstaben)
+  function searchNorm(s) { return String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function editDist(a, b) {
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) { cur = [i]; for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)); prev = cur; }
+    return prev[b.length];
+  }
+  function searchScore(name, q) {
+    var n = searchNorm(name), words = searchNorm(q).split(/\s+/).filter(Boolean), flat = words.join('');
+    if (words.every(function (w) { return n.indexOf(w) > -1; })) return 0;
+    if (flat.length < 3) return 9;
+    var toks = n.split(/[^a-z0-9]+/).filter(Boolean), best = 9;
+    toks.forEach(function (t) { if (editDist(flat, t.slice(0, flat.length)) <= 1 || (flat.length > 4 && editDist(flat, t) <= 2)) best = Math.min(best, 1); });
+    if (best === 9) { var i = 0, k; for (k = 0; k < n.length && i < flat.length; k++) if (n.charAt(k) === flat.charAt(i)) i++; if (i === flat.length) best = 2; }
+    return best;
+  }
   // Zustand eines Produkts: need = auf der Einkaufsliste, done = gekauft, none = nur im Katalog
   function bringState(p) {
     var ws = S.wishes.filter(function (w) { return w.product_id === p.id && w.selected; });
@@ -1027,7 +1044,9 @@
     var cur = bringCur(), raw = String(S.bringQ || '').trim(), q = raw.toLowerCase(), all = shopProds().sort(byName), grid = function (items) { return '<div class="tgrid">' + items.join('') + '</div>'; };
     if (q) {
       var words = q.split(/\s+/).filter(Boolean);
-      var hits = all.filter(function (p) { var n = p.name.toLowerCase(); return words.every(function (w) { return n.indexOf(w) > -1; }); });
+      // Treffer: ab 3 Buchstaben auch ähnliche Produkte (Teilwort, Wortanfang mit einem Tippfehler, Buchstaben in Reihenfolge); beste zuerst
+      var hits = all.map(function (p) { return { p: p, s: searchScore(p.name, q) }; }).filter(function (x) { return x.s < 9; })
+        .sort(function (x, y) { return x.s - y.s || byName(x.p, y.p); }).map(function (x) { return x.p; });
       var exact = all.some(function (p) { return p.name.trim().toLowerCase() === q; });
       return (hits.length ? grid(hits.map(function (p) { return bringTile(p, true); })) : '<p class="muted brempty">' + esc(L('bringNoHit')) + '</p>') +
         (exact ? '' : grid(['<div class="btile bt-add"><button type="button" class="bt-main" data-act="bring-create" data-val="' + esc(raw) + '" aria-label="' + esc(L('bringCreate', { name: raw })) + '"><span class="bt-ico">+</span><span class="bt-name">' + esc(L('bringCreate', { name: raw })) + '</span></button></div>']));
