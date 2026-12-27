@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v110';
+  var APP_VERSION = 'v111';
 
   // nach oben scrollen: es scrollt der Container #app (die Fussleiste steht fest darunter), nicht die Seite
   function toTop() { var sc = document.getElementById('app'); if (sc) sc.scrollTop = 0; window.scrollTo(0, 0); }
@@ -1014,10 +1014,10 @@
     return !ws.length ? 'none' : ws.every(function (w) { return w.checked; }) ? 'done' : 'need';
   }
   // Kachel; gesucht = Treffer der Suche (zeigt die Liste, falls das Produkt zu einer anderen gehört)
-  function bringTile(p, searched) {
+  function bringTile(p, searched, dim) {
     var st = bringState(p), lbl = st === 'need' ? L('bringBuy') : st === 'done' ? L('bringBought') : L('shSelect');
     var other = searched && (listById(p.list_id) ? p.list_id : '') !== bringCur() ? (listById(p.list_id) ? listById(p.list_id).name : L('bringNoList')) : '';
-    return '<div class="btile st-' + st + '"><button type="button" class="bt-main" data-act="bring-tap" data-id="' + p.id + '" aria-label="' + esc(p.name + ' – ' + lbl) + '">' +
+    return '<div class="btile st-' + st + (dim ? ' dim' : '') + '"><button type="button" class="bt-main" data-act="bring-tap" data-id="' + p.id + '" aria-label="' + esc(p.name + ' – ' + lbl) + '">' +
       '<span class="bt-ico">' + imgInner(p.img, p.name) + '</span><span class="bt-name">' + lockIcon(p) + esc(p.name) + '</span>' + (other ? '<span class="bt-sub">' + esc(other) + '</span>' : '') + '</button>' +
       '<button type="button" class="hico bt-edit" data-act="need-edit" data-id="' + p.id + '" aria-label="' + esc(L('edit') + ': ' + p.name) + '" title="' + esc(L('edit')) + '">' + ICON.edit + '</button></div>';
   }
@@ -1039,8 +1039,13 @@
       var open = S.sec['bring-done'] !== false;
       html += '<button type="button" class="brh brfold" data-act="sec" data-id="bring-done" aria-expanded="' + open + '">' + esc(L('bringRecent')) + ' <span class="cnt">(' + done.length + ')</span><span class="accfold' + (open ? ' open' : '') + '" aria-hidden="true">' + ICON.chev + '</span></button>' + (open ? grid(done.map(function (p) { return bringTile(p); })) : '');
     }
-    // darunter wie in der Wunschliste: «Meine Favoriten» und «Weitere Produkte» (zugeklappt; Kästchen = auf die Einkaufsliste, Stern, Stift)
-    html += viewNeeds();
+    // darunter «Meine Favoriten» und «Weitere Produkte» (zugeklappt) ebenfalls als matte Kacheln wie «Kürzlich gekauft»
+    var mineIds = {}; S.wishes.forEach(function (w) { if (w.user_id === S.me.id) mineIds[w.product_id] = true; });
+    var favs = all.filter(function (p) { return mineIds[p.id]; }), more = all.filter(function (p) { return !mineIds[p.id]; });
+    [['need-open:bring', 'shFavs', favs], ['need-others:bring', 'shMore', more]].forEach(function (s) {
+      var op = S.sec[s[0]] !== false;
+      html += '<button type="button" class="brh brfold" data-act="sec" data-id="' + s[0] + '" aria-expanded="' + op + '">' + esc(L(s[1])) + ' <span class="cnt">(' + s[2].length + ')</span><span class="accfold' + (op ? ' open' : '') + '" aria-hidden="true">' + ICON.chev + '</span></button>' + (op ? grid(s[2].map(function (p) { return bringTile(p, false, true); })) : '');
+    });
     return html;
   }
   function viewBring() {
