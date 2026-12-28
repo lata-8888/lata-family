@@ -472,3 +472,5 @@ textarea[name]{width:100%;font-family:inherit;font-size:1rem;padding:10px 12px;b
 /* Bring: Favoriten und weitere Produkte als matte Kacheln wie «Kürzlich gekauft» */
 .btile.dim .bt-main{border:0;opacity:.55;filter:saturate(.35);background:color-mix(in srgb,var(--crown) 90%,#000);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
 .btile.dim .bt-name{text-decoration:none}
+/* v116: goldene Emojis (Erinnerung, Idee, Wichtig) heben sich vom Ton-in-Ton ab */
+.tem.gold{filter:grayscale(1) contrast(1.25) brightness(.85) sepia(1) saturate(10) hue-rotate(-10deg) drop-shadow(0 1px 1px rgba(90,50,0,.5)) !important;mix-blend-mode:normal !important}
