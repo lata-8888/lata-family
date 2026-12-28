@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   // Version dieser App: bei jeder Auslieferung zusammen mit sw.js (CACHE = 'lata-family-vNN') erhöhen; steht im Profil oben rechts
-  var APP_VERSION = 'v114';
+  var APP_VERSION = 'v115';
+  var EINKAUF_AKTIV = false;   // Reiter «Einkauf» abgeschaltet (v115); true schaltet ihn wieder ein
 
   // nach oben scrollen: es scrollt der Container #app (die Fussleiste steht fest darunter), nicht die Seite
   function toTop() { var sc = document.getElementById('app'); if (sc) sc.scrollTop = 0; window.scrollTo(0, 0); }
@@ -1199,7 +1200,6 @@
       }).join('') + '</div></section>' +
       '<section class="card"><h2>' + esc(L('theme')) + '</h2><div class="segctl">' + opt('light', L('themeLight')) + opt('dark', L('themeDark')) + opt('', L('themeAuto')) + '</div></section>' +
       '<section class="card"><h2>' + esc(L('designTitle')) + '</h2><div class="segctl wrap">' + DESIGNS.map(function (d) { return '<button type="button" class="segbtn' + (design === d.id ? ' on' : '') + '" data-act="set-design" data-val="' + d.id + '" aria-pressed="' + (design === d.id) + '">' + esc(L('design_' + d.id)) + '</button>'; }).join('') + '</div></section>' +
-      (S.me.is_guest ? '' : '<section class="card"><h2>' + esc(L('bringTitle')) + '</h2><p class="muted" style="margin:0 0 10px">' + esc(L('bringHint')) + '</p><div class="segctl">' + [['0', L('bringOff')], ['1', L('bringOn')]].map(function (o) { var on = (o[0] === '1') === !!S.me.show_bring; return '<button type="button" class="segbtn' + (on ? ' on' : '') + '" data-act="set-bring" data-val="' + o[0] + '" aria-pressed="' + on + '">' + esc(o[1]) + '</button>'; }).join('') + '</div></section>') +
       '<section class="card"><h2>' + esc(L('pin')) + '</h2><form data-form="pin">' + fld(L('newPin'), 'pin', 'password', '', 'inputmode="numeric" maxlength="6"') +
       '<button class="btn" type="submit">' + esc(L('changePin')) + '</button></form></section>' +
       '<section class="card"><h2>' + esc(L('installTitle')) + '</h2>' + install + '</section>' +
@@ -1354,8 +1354,9 @@
     if (S.step === 'loading') { app.innerHTML = '<main class="authwrap"><p class="muted">…</p></main>'; nav.hidden = true; return; }
     if (S.step === 'login') { app.innerHTML = viewLogin(); nav.hidden = true; return; }
     // Reihenfolge wie in der FBRO-App: Profil steht ganz rechts
-    var tabs = S.me.is_guest ? [] : [{ id: 'events', label: L('navEvents'), icon: ICON.cal }, { id: 'tasks', label: L('navTasks'), icon: ICON.tasks }, { id: 'shop', label: L('navShop'), icon: ICON.cart }];   // Gäste sehen nur Gastro und Profil
-    if (!S.me.is_guest && S.me.show_bring) tabs.push({ id: 'bring', label: L('navBring'), icon: ICON.bag });   // «Bring»: im Profil ein-/ausschaltbar
+    var tabs = S.me.is_guest ? [] : [{ id: 'events', label: L('navEvents'), icon: ICON.cal }, { id: 'tasks', label: L('navTasks'), icon: ICON.tasks }];   // Gäste sehen nur Gastro und Profil
+    if (EINKAUF_AKTIV && !S.me.is_guest) tabs.push({ id: 'shop', label: L('navShop'), icon: ICON.cart });   // «Einkauf» ist abgeschaltet (Schalter EINKAUF_AKTIV)
+    if (!S.me.is_guest) tabs.push({ id: 'bring', label: L('navBring'), icon: ICON.bag });   // «Bring»: für alle Mitglieder sichtbar
     // je aktivierter Gastronomie (Admin → Gastronomie) eine Hauptseite mit eigenem Katalog
     if (enabledGastros().length) tabs.push({ id: 'gastro', label: L('navGastro'), icon: ICON.food });   // eine Seite «Gastro» mit einer Sektion je aktivierter Gastronomie
     if (!S.me.is_guest && (canManageEvents() || canManageGastro())) tabs.push({ id: 'admin', label: L('navAdmin'), icon: ICON.gear });
@@ -1933,10 +1934,6 @@
       case 'mb-menu': if (isAdmin() && member) memberMenu(member); return;
       case 'logout': return logout();
       case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; render(); } return;
-      case 'set-bring':
-        S.me.show_bring = v === '1'; if (!S.me.show_bring && S.tab === 'bring') S.tab = 'shop'; render();
-        sb.from(T('profiles')).update({ show_bring: S.me.show_bring }).eq('id', S.me.id).then(function (r) { if (r && r.error) console.error(r.error); }, function (e3) { console.error(e3); });
-        return;
       case 'set-design':
         if (!DESIGNS.some(function (x) { return x.id === v; })) return;
         S.me.design = v; applyDesign(v); render();
